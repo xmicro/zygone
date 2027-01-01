@@ -51,6 +51,7 @@ enum target {
 /* What a finger on the handle is doing. */
 enum phase {
   PRESSED, /* down, and not yet anything else */
+  SWIPING, /* too far for a tap, still moving inward */
   ARMED,   /* held still: the handle can be moved */
   MOVING,
   DONE, /* opened, or let go of: the rest of the touch does nothing */
@@ -1020,8 +1021,6 @@ static void stop_hold(struct server *server) {
     wl_event_source_timer_update(server->menu.hold_timer, 0);
 }
 
-/* A finger that went down on the handle: a tap or an inward swipe opens the
- * card, a finger held still can move it, anything else is let go of. */
 void menu_cancel(struct server *server) {
   stop_hold(server);
   server->menu.phase = DONE;
@@ -1038,14 +1037,19 @@ static void handle_finger(struct server *server, bool down, double x,
   const double in = server->menu.left ? dx : -dx; /* toward the middle */
   switch (server->menu.phase) {
   case PRESSED:
+  case SWIPING:
     if (!down || (in >= MENU_SWIPE * u && in >= 1.5 * fabs(dy))) {
       stop_hold(server);
+      server->menu.open = down || (server->menu.phase == PRESSED && !moved);
       server->menu.phase = DONE;
-      server->menu.open = !down ? !moved : true; /* a tap, or a swipe */
       server->menu.scroll = 0;
       if (server->menu.open && server->events.menu)
         server->events.menu(server->events.data);
       menu_draw(server);
+    } else if (moved && in >= 1.5 * fabs(dy)) {
+      /* A slow swipe crosses the tap limit before it reaches MENU_SWIPE. */
+      stop_hold(server);
+      server->menu.phase = SWIPING;
     } else if (moved) { /* along the edge, or out: not for us */
       stop_hold(server);
       server->menu.phase = DONE;
@@ -1127,6 +1131,20 @@ static void list_finger(struct server *server, double x, double y) {
   else if (!server->menu.scroll_queued)
     server->menu.scroll_queued =
         wl_event_loop_add_idle(server->loop, scrolled, server) != NULL;
+}
+
+/* Only a finger on the glass takes the shortcut. A mouse or pen still
+ * opens the card with a click, including on an external monitor. */
+void menu_touch(struct server *server, bool down, double x, double y) {
+  if (!down && server->menu.target == HANDLE && server->menu.phase == PRESSED &&
+      hypot(x - server->menu.press_x, y - server->menu.press_y) <=
+          MENU_SLOP * u_of(server->panel) &&
+      server->events.leave) {
+    menu_cancel(server);
+    server->events.leave(server->events.data);
+    return;
+  }
+  menu_finger(server, down, x, y);
 }
 
 void menu_finger(struct server *server, bool down, double x, double y) {

@@ -542,6 +542,7 @@ bool menu_wants(struct server *server, double x, double y);
 /* Whether one would, with nothing pressed. */
 bool menu_at(const struct server *server, double x, double y);
 /* A finger that the menu took moved, or lifted when down is false. */
+void menu_touch(struct server *server, bool down, double x, double y);
 void menu_finger(struct server *server, bool down, double x, double y);
 /* Whether the card is there: the guest's cursor is not seen under it. */
 bool menu_covers(const struct server *server, double x, double y);

@@ -75,7 +75,7 @@ first.
    [install a desktop](DESKTOPS.md#install-a-desktop). Both once.
 2. **Start the container** in Droidspaces, or restart it. The phone's screen switches to the desktop, and
    touches go to it. From now on this happens whenever the container starts, at boot too.
-3. **Back to Android:** tap the bar on the screen's right edge, then More, then Return, or hold Volume Down
+3. **Back to Android:** tap the edge bar once, or hold Volume Down
    for 5 seconds. The desktop waits, and [the app](#the-app) or `/data/local/zygone/bin/zygone show` brings it
    back. Logging out of the desktop gives Android back too, and the desktop stays down until the container starts
    again.

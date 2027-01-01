@@ -730,7 +730,7 @@ static void tap_at(const char *path, int x, int y) {
  * tracking id, and only the first one a pressure and a place. The others are
  * empty, and their 0s equal what the kernel last sent, so it drops them. */
 #define A13_SLOTS 10
-static void ghost_tap_at(const char *path, int x, int y) {
+static void ghost_touch(const char *path, int x, int y, int swipe) {
   static int id;
   struct input_event down[2 * A13_SLOTS + 4], up[2 * A13_SLOTS + 1];
   struct input_event *d = down, *u = up;
@@ -754,6 +754,13 @@ static void ghost_tap_at(const char *path, int x, int y) {
   }
   *d++ = *u++ = (struct input_event){.type = EV_SYN, .code = SYN_REPORT};
   send_events(path, down, (size_t)(d - down) * sizeof(down[0]));
+  if (swipe) {
+    const struct input_event move[] = {
+        {.type = EV_ABS, .code = ABS_MT_SLOT, .value = 0},
+        {.type = EV_ABS, .code = ABS_MT_POSITION_X, .value = x - swipe},
+        {.type = EV_SYN, .code = SYN_REPORT}};
+    send_events(path, move, sizeof(move));
+  }
   send_events(path, up, (size_t)(u - up) * sizeof(up[0]));
 }
 
@@ -774,7 +781,16 @@ static uint32_t panel_at(const uint8_t *panel, int width, int x, int y) {
 }
 
 static int failed;
-/* Zygone's keyboard, opened from the menu's More with three taps. turn: the
+static void swipe_bar(const char *path, int x, int y, int distance, bool turn) {
+  finger_at(path, 0, x, y, true);
+  for (int i = 1; i <= 3; i++) {
+    int delta = distance * i / 3;
+    finger_at(path, 0, turn ? x : x - delta, turn ? y - delta : y, true);
+  }
+  finger_at(path, 0, -1, 0, true);
+}
+
+/* Zygone's keyboard, opened from the menu's More. turn: the
  * panel is on its side, and glass_w is its width then. */
 static void open_keyboard(struct wl_display *display, const char *touch,
                           int width, int height, int turn, int glass_w) {
@@ -790,7 +806,10 @@ static void open_keyboard(struct wl_display *display, const char *touch,
        cy + (MENU_LIST_Y + MENU_ROW_H * 1.5) * u}};
   for (int i = 0; i < 3; i++) {
     const int x = (int)taps[i][0], y = (int)taps[i][1];
-    tap_at(touch, turn ? glass_w - 1 - y : x, turn ? x : y);
+    if (i == 0)
+      swipe_bar(touch, turn ? glass_w - 1 - y : x, turn ? x : y, 30 * u, turn);
+    else
+      tap_at(touch, turn ? glass_w - 1 - y : x, turn ? x : y);
     settle(display);
   }
 }
@@ -1917,23 +1936,26 @@ int main(int argc, char **argv) {
     wl_surface_commit(surface);
     wl_touch_add_listener(wl_seat_get_touch(seat), &touch_listener, NULL);
     settle(display);
-    ghost_tap_at(argv[3], 300, 800);
+    ghost_touch(argv[3], 300, 800, 0);
     settle(display);
     expect("one finger for the window, where it was", touch_downs, touch_x, 1,
            300);
     const uint8_t *panel = panel_open(argv[2], width, height);
     double bx, by, cx, cy;
     menu_button_at(width, height, 0, MENU_RIGHT, MENU_PLACE, &bx, &by);
-    ghost_tap_at(argv[3], (int)bx, (int)by);
+    ghost_touch(argv[3], bx, by, 0);
+    settle(display);
+    expect("a tap stays out of the guest", touch_downs, 0, 1, 0);
+    ghost_touch(argv[3], bx, by, 30 * menu_u(width, height));
     settle(display);
     const double u = menu_u(width, height);
     menu_card_at(width, height, bx, by, &cx, &cy);
-    expect("a tap on the handle: the card",
+    expect("a swipe on the handle: the card",
            (panel_at(panel, width, (int)(cx + 6 * u), (int)(cy + 100 * u)) &
             0xf0f0f0) == 0,
            0, 1, 0);
-    ghost_tap_at(argv[3], (int)(cx + (MENU_STAGE_X + MENU_KEY_RIGHT) * u),
-                 (int)(cy + (MENU_STAGE_Y + MENU_KEY_Y) * u));
+    ghost_touch(argv[3], (int)(cx + (MENU_STAGE_X + MENU_KEY_RIGHT) * u),
+                (int)(cy + (MENU_STAGE_Y + MENU_KEY_Y) * u), 0);
     for (int i = 0; i < 30 && told_width == width; i++)
       settle(display);
     expect("Zoom's plus: the size told", told_width, told_height,
@@ -1942,7 +1964,7 @@ int main(int argc, char **argv) {
   }
 
   if (menu) {
-    /* Zygone's menu: the handle shows, a tap opens the card, Zoom's plus
+    /* Zygone's menu: the handle shows, a swipe opens the card, Zoom's plus
      * zooms, a finger held on the handle moves it to the other side, a tap
      * beside the card closes it, a swipe in from the handle opens it before
      * the finger lifts, and the window hears none of it. Touches are on the
@@ -1957,11 +1979,11 @@ int main(int argc, char **argv) {
     menu_button_at(width, height, 0, MENU_RIGHT, MENU_PLACE, &bx, &by);
     expect("the handle: its light line",
            (panel_at(panel, width, (int)bx, (int)by) & 0xff) > 0xc0, 0, 1, 0);
-    tap_at(argv[3], (int)bx, (int)by);
+    swipe_bar(argv[3], bx, by, 30 * menu_u(width, height), false);
     settle(display);
     double u = menu_u(width, height);
     menu_card_at(width, height, bx, by, &cx, &cy);
-    expect("a tap: the card",
+    expect("a swipe: the card",
            (panel_at(panel, width, (int)(cx + 6 * u), (int)(cy + 100 * u)) &
             0xf0f0f0) == 0,
            0, 1, 0);
@@ -2008,11 +2030,11 @@ int main(int argc, char **argv) {
     expect("held and dragged: on the left",
            (panel_at(panel, zoomed_w, (int)lx, (int)ly) & 0xff) > 0xc0, 0, 1,
            0);
-    tap_at(argv[3], (int)(lx * 1.25), (int)(ly * 1.25));
+    swipe_bar(argv[3], lx * 1.25, ly * 1.25, -30 * u * 1.25, false);
     settle(display);
     menu_card_at(zoomed_w, zoomed_h, lx, ly, &cx, &cy);
     const int probe_x = (int)(cx + 6 * u), probe_y = (int)(cy + 100 * u);
-    expect("a tap on it there: the card",
+    expect("a swipe on it there: the card",
            (panel_at(panel, zoomed_w, probe_x, probe_y) & 0xf0f0f0) == 0, 0, 1,
            0);
     tap_at(argv[3], width - 80, 80);
@@ -2145,7 +2167,7 @@ int main(int argc, char **argv) {
     settle(display);
     expect("the mouse goes on after it", mouse_y < was - 50, 0, 1, 0);
     mouse_leaves = 0;
-    tap_at(argv[3], (int)bx, (int)by);
+    swipe_bar(argv[3], bx, by, 30 * menu_u(width, height), false);
     settle(display);
     expect("a finger on the bar: the card",
            (panel_at(panel, width, card_x, card_y) & 0xf0f0f0) == 0, 0, 1, 0);
@@ -2253,7 +2275,10 @@ int main(int argc, char **argv) {
           pad_button(argv[4], 1);
           pad_button(argv[4], 0);
         } else {
-          tap_at(argv[3], (int)at[j][0], (int)at[j][1]);
+          if (j == 0)
+            swipe_bar(argv[3], bx, by, 30 * u, false);
+          else
+            tap_at(argv[3], (int)at[j][0], (int)at[j][1]);
         }
         settle(display);
       }
@@ -2306,7 +2331,7 @@ int main(int argc, char **argv) {
     double bx, by, cx, cy;
     menu_button_at(width, height, 0, MENU_RIGHT, MENU_PLACE, &bx, &by);
     menu_card_at(width, height, bx, by, &cx, &cy);
-    tap_at(argv[3], (int)bx, (int)by + top);
+    swipe_bar(argv[3], bx, by + top, 30 * u, false);
     settle(display);
     tap_at(argv[3], (int)(cx + (menu_tab_x(MENU_MORE) + MENU_TAB_W / 2.0) * u),
            (int)(cy + (MENU_TAB_Y + MENU_TAB_H / 2.0) * u) + top);

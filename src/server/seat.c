@@ -195,7 +195,7 @@ static void end_packet(struct touch_device *device) {
     if (pressed(device, finger) && !finger->touching && !finger->down)
       finger->menu = menu_wants(server, x, y);
     if (finger->menu) {
-      menu_finger(server, pressed(device, finger), x, y);
+      menu_touch(server, pressed(device, finger), x, y);
       /* Still touching while it is down: else its next move would be taken
        * for a new finger, and one that slid off the handle went to the guest
        * in the middle of it. */

@@ -144,6 +144,7 @@ check "the server ends after it" ended
 MENU=1 PRESSURE=1 server
 check "a touchscreen that opens every slot on a tap: one finger, and the menu's keys work" timeout 30 "$BIN/scaled" "$T/socket" "$T/image" "$T/touch" "$T/device" $W $H ghost
 check "the server ends after it" ended
+check "one tap returns to Android exactly once" sh -c 'test "$(grep -c "^leave$" "$1")" = 1' - "$T/log"
 MONITOR=1 MENU=1 server
 check "More with a monitor plugged in: Move sends the desktop there, a mouse types on Zygone's keyboard, and Move brings it back" timeout 30 "$BIN/scaled" "$T/socket" "$T/image" "$T/touch" "$T/device" $W $H move
 check "the server ends after it" ended

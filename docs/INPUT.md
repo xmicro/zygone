@@ -9,9 +9,12 @@ mode](#the-touchscreen-as-a-touchpad).
 
 ## Zygone's menu
 
-A thin bar sits on the screen's right edge. Tap it or swipe in from it, for a card with a tab per setting. A
-plugged-in mouse or touchpad clicks both, with a cursor of Zygone's own over the card. The mouse that the touchscreen
-moves in [touchpad mode](#the-touchscreen-as-a-touchpad) passes behind them, and so does a pen's: a tap opens them.
+Tap the edge bar once with a finger to return to Android. In a normal session the desktop stays
+connected. Open the Zygone app to resume it. In [takeover](TAKEOVER.md) the same tap ends the takeover.
+
+Swipe inward from the bar to open the settings card. A mouse click or pen tap on the bar also opens it.
+In [touchpad mode](#the-touchscreen-as-a-touchpad) the touchscreen's pointer passes behind the menu.
+Use a finger directly on the bar for either gesture.
 
 | Tab | Does |
 |---|---|

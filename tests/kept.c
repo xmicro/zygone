@@ -268,10 +268,57 @@ static bool orientations(void) {
   return ok;
 }
 
+static int returns;
+static void leave(void *data) {
+  (void)data;
+  returns++;
+}
+
+static bool handle(bool left) {
+  struct panel panel = {.width = 720,
+                        .height = 1600,
+                        .zoom = 100,
+                        .density = 100,
+                        .menu = menu,
+                        .button = button};
+  server = (struct server){.panel = &panel, .shown = true};
+  server.menu.left = left;
+  server.events.leave = leave;
+  double x, y;
+  menu_button_at(720, 1600, 0, !left, MENU_PLACE, &x, &y);
+  const double u = menu_u(720, 1600) * (left ? 1 : -1);
+  returns = 0;
+  bool ok = menu_wants(&server, x, y);
+  menu_touch(&server, true, x, y);
+  menu_touch(&server, false, x + u, y);
+  ok &= returns == 1 && !server.menu.open && !card.pixels;
+  ok &= menu_wants(&server, x, y);
+  menu_touch(&server, true, x, y);
+  menu_touch(&server, true, x + 10 * u, y);
+  menu_touch(&server, true, x + 20 * u, y);
+  menu_touch(&server, false, x + 20 * u, y);
+  ok &= returns == 1 && server.menu.open && card.pixels;
+  server.menu.open = false;
+  ok &= menu_wants(&server, x, y);
+  menu_touch(&server, true, x, y);
+  menu_touch(&server, true, x, y + 20 * u);
+  menu_touch(&server, false, x, y);
+  ok &= returns == 1 && !server.menu.open;
+  ok &= menu_wants(&server, x, y);
+  menu_finger(&server, false, x, y);
+  ok &= returns == 1 && server.menu.open;
+  menu_destroy(&server);
+  forget(&card);
+  if (!ok)
+    fprintf(stderr, "handle on the %s failed\n", left ? "left" : "right");
+  return ok;
+}
+
 int main(void) {
   srand(1);
   /* The second has rows of More that are no whole number of pixels. */
-  return orientations() && touches(720, 1600, 500) && touches(720, 1520, 500)
+  return handle(false) && handle(true) && orientations() &&
+                 touches(720, 1600, 500) && touches(720, 1520, 500)
              ? 0
              : 1;
 }
