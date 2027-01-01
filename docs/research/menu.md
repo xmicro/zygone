@@ -437,8 +437,9 @@ right edge, `dx` on the left) and `dy` the travel along the edge.
 |---|---|---|
 | (down in the zone) | | **pressed**: draw held, start the `HOLD_MS` timer |
 | pressed | lift, moved <= `SLOP` | **tap**: open the card (it was closed, see hit order) |
-| pressed | `in >= SWIPE` and `in >= 1.5 x abs(dy)` | **swipe**: open the card **now**, not on lift; draw open; the rest of the touch is ignored |
-| pressed | moved > `SLOP` any other way (along the edge, outward) | **cancelled**: draw rest; the rest of the touch is ignored, nothing on lift |
+| pressed, swiping | `in >= SWIPE` and `in >= 1.5 x abs(dy)` | **swipe**: open the card **now**, not on lift; draw open; the rest of the touch is ignored |
+| pressed | moved > `SLOP` with `in >= 1.5 x abs(dy)` | **swiping**: no tap and no hold any more; go on until `SWIPE`. Added on 1 January 2027: a slow swipe was cancelled here |
+| pressed, swiping | moved > `SLOP` any other way (along the edge, outward) | **cancelled**: draw rest; the rest of the touch is ignored, nothing on lift |
 | pressed | timer fires, moved <= `SLOP` | **armed**: draw the grip in place |
 | armed | moved > `SLOP` from where it was armed | **moving**: the grip's middle follows the finger at the grab offset, clamped to x in [E + 8, W - E - 8] and y in [84, H - 84]. Move the layer only (`panel->button(panel, NULL, ...)`) |
 | armed | lift without moving | **nothing**: draw rest. This is what keeps a palm or a grip on the edge from opening anything |
