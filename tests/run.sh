@@ -141,7 +141,7 @@ check "the server ends after it" ended
 MENU=1 TURN=90 server
 check "Zygone's keyboard on a panel turned 90" timeout 30 "$BIN/scaled" "$T/socket" "$T/image" "$T/touch" "$T/device" $W $H keyboard 90
 check "the server ends after it" ended
-MENU=1 PRESSURE=1 server
+MENU=1 PRESSURE=1 TAP_RETURN=1 server
 check "a touchscreen that opens every slot on a tap: one finger, and the menu's keys work" timeout 30 "$BIN/scaled" "$T/socket" "$T/image" "$T/touch" "$T/device" $W $H ghost
 check "the server ends after it" ended
 check "one tap returns to Android exactly once" sh -c 'test "$(grep -c "^leave$" "$1")" = 1' - "$T/log"

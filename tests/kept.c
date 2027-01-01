@@ -84,6 +84,8 @@ static void setting(void *data, int kind, int value) {
     server.panel->top = value ? 0 : server.panel->camera;
   else if (kind == CONTROL_TURNS)
     server_turns(&server, value);
+  else if (kind == CONTROL_TAP_RETURN)
+    server_tap_return(&server, value);
   else if (kind == CONTROL_AUTO)
     server_auto(&server, value);
   else if (kind == CONTROL_TURN)
@@ -155,7 +157,7 @@ static bool touches(int width, int height, int steps) {
       y += (rand() % 61 - 30) * u;
       on_card = dice < 7;
       what = on_card ? "a scroll" : "a lift from the card";
-      menu_finger(&server, on_card, cx + 280 * u, y);
+      menu_finger(&server, on_card, cx + 280 * u, y, MENU_POINTER);
     } else if (server.menu.open && dice < 7) {
       what = "a press on the card";
       y = cy + (dice ? MENU_LIST_Y + rand() % MENU_LIST_H : MENU_TAB_Y + 9) * u;
@@ -205,11 +207,13 @@ static void tap(int tab, double x, double y) {
   double bx, by, cx, cy;
   server.menu.open = true;
   server.menu.tab = tab;
-  server.menu.scroll = 2 * MENU_ROW_H; /* the third to the fifth row show */
-  menu_button_at(server.panel->width, server.panel->height, 0, 0, 0, &bx, &by);
+
+  menu_button_at(server.panel->width, server.panel->height, 0,
+                 !server.menu.left,
+                 server.menu.placed ? server.menu.place : MENU_PLACE, &bx, &by);
   menu_card_at(server.panel->width, server.panel->height, bx, by, &cx, &cy);
   menu_wants(&server, cx + x * u, cy + y * u);
-  menu_finger(&server, false, cx + x * u, cy + y * u);
+  menu_finger(&server, false, cx + x * u, cy + y * u, MENU_POINTER);
   while (waiting) {
     waiting--;
     idles[waiting].call(idles[waiting].data);
@@ -236,6 +240,7 @@ static bool orientations(void) {
   server = (struct server){.panel = &panel, .shown = true};
   server.menu.placed = server.menu.left = true;
   server.events.setting = setting;
+  server.menu.scroll = 2 * MENU_ROW_H;
   const double row = MENU_LIST_Y + 2.5 * MENU_ROW_H,
                right = MENU_STAGE_X + MENU_KEY_RIGHT,
                left = MENU_STAGE_X + MENU_KEY_LEFT,
@@ -288,24 +293,40 @@ static bool handle(bool left) {
   menu_button_at(720, 1600, 0, !left, MENU_PLACE, &x, &y);
   const double u = menu_u(720, 1600) * (left ? 1 : -1);
   returns = 0;
+  server.events.setting = setting;
   bool ok = menu_wants(&server, x, y);
-  menu_touch(&server, true, x, y);
-  menu_touch(&server, false, x + u, y);
+  menu_finger(&server, false, x, y, MENU_FINGER);
+  ok &= !returns && server.menu.open && card.pixels;
+  /* At the bottom of More, just above Brightness. */
+  server.menu.scroll = 4 * MENU_ROW_H;
+  tap(MENU_MORE, MENU_LIST_X + 100, MENU_LIST_Y + 1.5 * MENU_ROW_H);
+  ok &= server.menu.tap_return && server.menu.more.tap_return;
+  server.menu.open = false;
+  ok &= menu_wants(&server, x, y);
+  menu_finger(&server, true, x, y, MENU_FINGER);
+  menu_finger(&server, false, x + u, y, MENU_FINGER);
   ok &= returns == 1 && !server.menu.open && !card.pixels;
   ok &= menu_wants(&server, x, y);
-  menu_touch(&server, true, x, y);
-  menu_touch(&server, true, x + 10 * u, y);
-  menu_touch(&server, true, x + 20 * u, y);
-  menu_touch(&server, false, x + 20 * u, y);
+  menu_finger(&server, true, x, y, MENU_FINGER);
+  menu_finger(&server, true, x + 10 * u, y, MENU_FINGER);
+  menu_finger(&server, true, x + 20 * u, y, MENU_FINGER);
+  menu_finger(&server, false, x + 20 * u, y, MENU_FINGER);
   ok &= returns == 1 && server.menu.open && card.pixels;
   server.menu.open = false;
   ok &= menu_wants(&server, x, y);
-  menu_touch(&server, true, x, y);
-  menu_touch(&server, true, x, y + 20 * u);
-  menu_touch(&server, false, x, y);
+  menu_finger(&server, true, x, y, MENU_FINGER);
+  menu_finger(&server, true, x, y + 20 * u, MENU_FINGER);
+  menu_finger(&server, false, x, y, MENU_FINGER);
   ok &= returns == 1 && !server.menu.open;
   ok &= menu_wants(&server, x, y);
-  menu_finger(&server, false, x, y);
+  menu_finger(&server, false, x, y, MENU_POINTER);
+  ok &= returns == 1 && server.menu.open;
+  server.menu.scroll = 4 * MENU_ROW_H;
+  tap(MENU_MORE, MENU_LIST_X + 100, MENU_LIST_Y + 1.5 * MENU_ROW_H);
+  ok &= !server.menu.tap_return && !server.menu.more.tap_return;
+  server.menu.open = false;
+  ok &= menu_wants(&server, x, y);
+  menu_finger(&server, false, x, y, MENU_FINGER);
   ok &= returns == 1 && server.menu.open;
   menu_destroy(&server);
   forget(&card);

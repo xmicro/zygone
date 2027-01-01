@@ -76,6 +76,7 @@ enum menu_row {
   MENU_CAMERA,
   MENU_AUTO,
   MENU_TURNS, /* the orientations */
+  MENU_TAP_RETURN,
   MENU_BRIGHTNESS,
   MENU_ROWS
 };

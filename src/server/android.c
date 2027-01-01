@@ -307,6 +307,9 @@ static bool obey(int control_fd, struct screen *screen) {
       server_resized(screen->server);
     }
     break;
+  case CONTROL_TAP_RETURN:
+    server_tap_return(screen->server, message.tap_return == 1);
+    break;
   case CONTROL_BUTTON:
     server_menu_place(screen->server, message.button);
     break;

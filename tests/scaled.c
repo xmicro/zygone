@@ -2352,7 +2352,7 @@ int main(int argc, char **argv) {
       for (int i = 0; i <= 40; i++) {
         burst[n++] = (struct input_event){.type = EV_ABS,
                                           .code = ABS_MT_POSITION_Y,
-                                          .value = ly - (int)(i * 4 * u)};
+                                          .value = ly - (int)(i * 6 * u)};
         burst[n++] = (struct input_event){.type = EV_SYN, .code = SYN_REPORT};
       }
       burst[n++] = (struct input_event){

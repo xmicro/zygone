@@ -38,6 +38,7 @@
 #define AUTO ZG_DIR "/auto"       /* 1: it turns with the phone */
 #define TURNS ZG_DIR "/turns"     /* those the arrows leave out, as bits */
 #define MONITOR ZG_DIR "/monitor" /* the one the guest was moved to last */
+#define TAP_RETURN ZG_DIR "/tap-return"
 #define BUTTON ZG_DIR "/button"   /* where the menu's button was put */
 #define CUTOUT ZG_DIR "/cutout"   /* 1: the picture goes under the camera */
 #define REQUEST ZG_DIR "/request" /* what `zygone takeover` asks the daemon */
@@ -127,9 +128,10 @@ static bool keep_setting(int kind, int value) {
       : kind == CONTROL_AUTO && (value == 0 || value == 1)       ? AUTO
       : kind == CONTROL_TURNS && value >= 0 && value < TURNS_ALL ? TURNS
       : kind == CONTROL_ZOOM && value >= ZOOM_LEAST && value <= ZOOM_MOST ? ZOOM
-      : kind == CONTROL_BUTTON && value >= 0 && value < 2000 ? BUTTON
-      : kind == CONTROL_CUTOUT && (value == 0 || value == 1) ? CUTOUT
-                                                             : NULL;
+      : kind == CONTROL_BUTTON && value >= 0 && value < 2000     ? BUTTON
+      : kind == CONTROL_TAP_RETURN && (value == 0 || value == 1) ? TAP_RETURN
+      : kind == CONTROL_CUTOUT && (value == 0 || value == 1)     ? CUTOUT
+                                                                 : NULL;
   return path && keep_number(path, value);
 }
 
@@ -230,6 +232,7 @@ static void send_mouse(int screen_fd) {
                          follow = {.type = CONTROL_AUTO},
                          zoom = {.type = CONTROL_ZOOM},
                          button = {.type = CONTROL_BUTTON},
+                         tap = {.type = CONTROL_TAP_RETURN},
                          cutout = {.type = CONTROL_CUTOUT};
   if (kept(MOUSE, &speed.speed))
     send_fd(screen_fd, &speed, sizeof(speed), -1);
@@ -243,6 +246,9 @@ static void send_mouse(int screen_fd) {
     send_fd(screen_fd, &turns, sizeof(turns), -1);
   if (kept(ZOOM, &zoom.zoom))
     send_fd(screen_fd, &zoom, sizeof(zoom), -1);
+  if (kept(TAP_RETURN, &tap.tap_return) &&
+      (tap.tap_return == 0 || tap.tap_return == 1))
+    send_fd(screen_fd, &tap, sizeof(tap), -1);
   if (kept(BUTTON, &button.button))
     send_fd(screen_fd, &button, sizeof(button), -1);
   if (kept(CUTOUT, &cutout.cutout))
@@ -260,6 +266,7 @@ static void send_setting(int screen_fd, int kind, int value) {
                                           .follow = value,
                                           .zoom = value,
                                           .button = value,
+                                          .tap_return = value,
                                           .cutout = value};
   send_fd(screen_fd, &message, sizeof(message), -1);
 }

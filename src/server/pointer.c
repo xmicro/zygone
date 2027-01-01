@@ -157,7 +157,7 @@ void pointer_motion(struct server *server, double dx, double dy) {
   damage_cursor(server);
   pointer_covered(server);
   if (pointer->menu)
-    menu_finger(server, true, pointer->x, pointer->y);
+    menu_finger(server, true, pointer->x, pointer->y, MENU_POINTER);
   /* While a button is down, all goes to where it went down. */
   if (!pointer->buttons)
     set_focus(server, placed_at(server, pointer->x, guest_y(server)));
@@ -174,7 +174,7 @@ void pointer_button(struct server *server, uint32_t button, bool down) {
     if (button != BTN_LEFT || down)
       return;
     if (pointer->menu)
-      menu_finger(server, false, pointer->x, pointer->y);
+      menu_finger(server, false, pointer->x, pointer->y, MENU_POINTER);
     else
       osk_lift(server, PEN_FINGER);
     pointer->menu = pointer->keys = false;

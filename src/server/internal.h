@@ -221,7 +221,7 @@ struct server {
     struct canvas card, list, frame;
     struct more {   /* what they show */
       int tab, row; /* the targets pressed: on the card, and in the list */
-      bool osk, camera, under, follow;
+      bool osk, camera, under, follow, tap_return;
       int brightness, barred;
       bool plugged, on;
     } more;
@@ -229,9 +229,10 @@ struct server {
     int actions;            /* how many of it wait */
     int brightness;         /* the panel's, in percent: 0 for not known */
     int barred;             /* the turns the arrows leave out, a bit each */
-    bool follow;            /* auto-rotate is on */
-    bool plugged, on;       /* a monitor is there, and the guest is on it */
-    int pointer; /* how wide menu_pointer()'s picture is, 0 while hidden */
+    bool tap_return;
+    bool follow;      /* auto-rotate is on */
+    bool plugged, on; /* a monitor is there, and the guest is on it */
+    int pointer;      /* how wide menu_pointer()'s picture is, 0 while hidden */
     struct wl_event_source *idle_timer, *hold_timer;
   } menu;
   struct keyboard keyboard;
@@ -542,8 +543,9 @@ bool menu_wants(struct server *server, double x, double y);
 /* Whether one would, with nothing pressed. */
 bool menu_at(const struct server *server, double x, double y);
 /* A finger that the menu took moved, or lifted when down is false. */
-void menu_touch(struct server *server, bool down, double x, double y);
-void menu_finger(struct server *server, bool down, double x, double y);
+enum menu_source { MENU_FINGER, MENU_POINTER };
+void menu_finger(struct server *server, bool down, double x, double y,
+                 enum menu_source source);
 /* Whether the card is there: the guest's cursor is not seen under it. */
 bool menu_covers(const struct server *server, double x, double y);
 /* The mouse is where the guest's cursor is not seen: ours is, or not. */

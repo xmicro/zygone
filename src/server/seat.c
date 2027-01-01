@@ -195,7 +195,7 @@ static void end_packet(struct touch_device *device) {
     if (pressed(device, finger) && !finger->touching && !finger->down)
       finger->menu = menu_wants(server, x, y);
     if (finger->menu) {
-      menu_touch(server, pressed(device, finger), x, y);
+      menu_finger(server, pressed(device, finger), x, y, MENU_FINGER);
       /* Still touching while it is down: else its next move would be taken
        * for a new finger, and one that slid off the handle went to the guest
        * in the middle of it. */
@@ -503,7 +503,7 @@ static void end_pen_packet(struct server *server, struct pen_device *pen) {
     pen->keys[i] &= pen->held[i];
   if (pen->ours) {
     if (pen->menu)
-      menu_finger(server, tip, x, y);
+      menu_finger(server, tip, x, y, MENU_POINTER);
     else if (!tip) /* it stays on its key wherever it moves */
       osk_lift(server, PEN_FINGER);
     pen->ours = tip;

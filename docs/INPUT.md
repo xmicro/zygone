@@ -9,12 +9,12 @@ mode](#the-touchscreen-as-a-touchpad).
 
 ## Zygone's menu
 
-Tap the edge bar once with a finger to return to Android. In a normal session the desktop stays
-connected. Open the Zygone app to resume it. In [takeover](TAKEOVER.md) the same tap ends the takeover.
+Tap the edge bar or swipe inward from it to open the settings card. To use a single tap to go back to
+Android, open **More**, scroll down and turn on **Tap to return to Android** just above Brightness.
+The setting starts off and is remembered. Swipe inward to reopen the menu and turn it off.
 
-Swipe inward from the bar to open the settings card. A mouse click or pen tap on the bar also opens it.
-In [touchpad mode](#the-touchscreen-as-a-touchpad) the touchscreen's pointer passes behind the menu.
-Use a finger directly on the bar for either gesture.
+A mouse click or pen tap on the bar always opens the menu. In [touchpad mode](#the-touchscreen-as-a-touchpad)
+the touchscreen's pointer passes behind the menu. Touch the bar directly with a finger.
 
 | Tab | Does |
 |---|---|
@@ -22,7 +22,7 @@ Use a finger directly on the bar for either gesture.
 | Zoom | Shows it 25 percent smaller or larger, from 50 to 300 |
 | Touch | Touchscreen or touchpad |
 | Speed | The [mouse's speed](#the-mouses-speed), a fifth slower or a quarter faster |
-| More | Android, Monitor, Keyboard, Use the camera area, Auto-rotate, Orientation, Brightness |
+| More | Android, Monitor, Keyboard, Use the camera area, Auto-rotate, Orientation, Tap to return to Android, Brightness |
 
 - **Android** goes back to Android, as Volume Down held for 5 seconds does. Zygone's
   [companion app](INSTALL.md#the-app) brings the desktop back.
@@ -35,6 +35,8 @@ Use a finger directly on the bar for either gesture.
 - **Orientation** has the four that the Rotate tab's arrows and auto-rotate go through. Tap one to leave it out, or
   back in. The last one stays on. The desktop on a monitor goes to all four and does not turn with the phone, so
   these two rows are not there.
+- **Tap to return to Android** uses the same action as **Android** on the phone. The desktop stays connected
+  in a normal session. During a [takeover](TAKEOVER.md), the tap ends the takeover.
 - **Brightness** of the panel, on Android's own scale. During a takeover it lasts until Android comes back.
 
 Tap beside the card to close it. Hold the bar for half a second to drag it along the edge or to the other edge.
