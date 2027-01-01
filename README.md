@@ -7,11 +7,14 @@
 
 # Zygone Quick
 
-Zygone turns a rooted Android phone's screen into a Wayland socket. Share it with a
+**Zygone Quick follows upstream, but adds the option to return to Android with the simple tap of the side bar! (Swipe to open normally.) Toggleable on/off.**
+
+See latest CI to install.
+
+---
+Zygone (upstream) turns a rooted Android phone's screen into a Wayland socket. Share it with a
 [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) container, and the container's desktop comes up on
 the phone's own screen.
-
-**Follows upstream, but adds the option to return to Android with the simple tap of the side bar! (Swipe to open normally.) Toggleable on/off.**
 
 Hold Volume Down for 5 seconds to go back to Android. Tap a Quick Settings tile to return to the desktop, just as you
 left it.
