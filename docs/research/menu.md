@@ -765,3 +765,14 @@ camera area, No camera cutout, Android, Return.
   four tabs keep their size and stand in the middle, 63u apart.
 - **The arrow** is 11.5u by 16u with its tip on the mouse, white with a 1.2u black line, so it shows on a chosen tab
   and on the card.
+
+## Part 5: one tap back to Android (1 January 2027)
+
+Return took three taps. A gesture on the handle was turned down in part 2, as it would be found by accident. So it is
+a switch in More, off by default, above Brightness.
+
+- **On, a finger's tap on the handle leaves.** A swipe opens the card. A mouse and a pen open it with a tap as before:
+  a swipe is a finger's.
+- **Not out of a takeover.** Without one the desktop is only hidden, and a stray tap costs nothing. Out of one it ends,
+  with its container, so the tap opens More at its top and Return is the second one.
+- **Not on a monitor,** where the row is not there.

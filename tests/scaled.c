@@ -822,6 +822,7 @@ int main(int argc, char **argv) {
              scroll = argc > 7 && !strcmp(argv[7], "scroll"),
              more = scroll || (argc > 7 && !strcmp(argv[7], "more")),
              ghost = argc > 7 && !strcmp(argv[7], "ghost"),
+             leaving = argc > 7 && !strcmp(argv[7], "leaving"),
              moving = argc > 7 && !strcmp(argv[7], "move"),
              hidden = argc > 8 && !strcmp(argv[7], "hidden"),
              volume = argc > 7 && !strcmp(argv[7], "volume"),
@@ -1941,6 +1942,32 @@ int main(int argc, char **argv) {
     return failed;
   }
 
+  if (leaving) {
+    /* More's switch, turned on: a tap on the handle leaves. In a takeover, the
+     * next argument, it opens More, whose Return leaves. run.sh counts. */
+    const bool takeover = argc > 8;
+    wl_surface_attach(surface, buffer(width, height, 0xff102030, false), 0, 0);
+    wl_surface_commit(surface);
+    settle(display);
+    const uint8_t *panel = panel_open(argv[2], width, height);
+    const double u = menu_u(width, height);
+    double bx, by, cx, cy;
+    menu_button_at(width, height, 0, MENU_RIGHT, MENU_PLACE, &bx, &by);
+    menu_card_at(width, height, bx, by, &cx, &cy);
+    tap_at(argv[3], (int)bx, (int)by);
+    settle(display);
+    expect("the card",
+           (panel_at(panel, width, (int)(cx + 6 * u), (int)(cy + 100 * u)) &
+            0xf0f0f0) == 0,
+           0, takeover, 0);
+    if (takeover) {
+      tap_at(argv[3], (int)(cx + (MENU_LIST_X + 260) * u),
+             (int)(cy + (MENU_LIST_Y + MENU_ROW_H / 2.0) * u));
+      settle(display);
+    }
+    return failed;
+  }
+
   if (menu) {
     /* Zygone's menu: the handle shows, a tap opens the card, Zoom's plus
      * zooms, a finger held on the handle moves it to the other side, a tap
@@ -2329,7 +2356,7 @@ int main(int argc, char **argv) {
       for (int i = 0; i <= 40; i++) {
         burst[n++] = (struct input_event){.type = EV_ABS,
                                           .code = ABS_MT_POSITION_Y,
-                                          .value = ly - (int)(i * 4 * u)};
+                                          .value = ly - (int)(i * 6 * u)};
         burst[n++] = (struct input_event){.type = EV_SYN, .code = SYN_REPORT};
       }
       burst[n++] = (struct input_event){

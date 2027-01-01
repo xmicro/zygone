@@ -84,6 +84,8 @@ static void setting(void *data, int kind, int value) {
     server.panel->top = value ? 0 : server.panel->camera;
   else if (kind == CONTROL_TURNS)
     server_turns(&server, value);
+  else if (kind == CONTROL_TAP_RETURN)
+    server_tap_return(&server, value);
   else if (kind == CONTROL_AUTO)
     server_auto(&server, value);
   else if (kind == CONTROL_TURN)
@@ -155,7 +157,7 @@ static bool touches(int width, int height, int steps) {
       y += (rand() % 61 - 30) * u;
       on_card = dice < 7;
       what = on_card ? "a scroll" : "a lift from the card";
-      menu_finger(&server, on_card, cx + 280 * u, y);
+      menu_finger(&server, on_card, cx + 280 * u, y, MENU_FINGER);
     } else if (server.menu.open && dice < 7) {
       what = "a press on the card";
       y = cy + (dice ? MENU_LIST_Y + rand() % MENU_LIST_H : MENU_TAB_Y + 9) * u;
@@ -209,7 +211,7 @@ static void tap(int tab, double x, double y) {
   menu_button_at(server.panel->width, server.panel->height, 0, 0, 0, &bx, &by);
   menu_card_at(server.panel->width, server.panel->height, bx, by, &cx, &cy);
   menu_wants(&server, cx + x * u, cy + y * u);
-  menu_finger(&server, false, cx + x * u, cy + y * u);
+  menu_finger(&server, false, cx + x * u, cy + y * u, MENU_FINGER);
   while (waiting) {
     waiting--;
     idles[waiting].call(idles[waiting].data);
@@ -268,6 +270,7 @@ static bool orientations(void) {
   return ok;
 }
 
+static enum menu_source source;
 /* A finger on the handle that goes to in, along in so many steps, and lifts.
  * Whether the card is open then. */
 static bool opens(double in, double along, int steps) {
@@ -281,12 +284,19 @@ static bool opens(double in, double along, int steps) {
   menu_wants(&server, x, y);
   for (int i = 1; i <= steps; i++)
     menu_finger(&server, true, x + in * way * i / steps,
-                y + along * u * i / steps);
-  menu_finger(&server, false, x + in * way, y + along * u);
+                y + along * u * i / steps, source);
+  menu_finger(&server, false, x + in * way, y + along * u, source);
   return server.menu.open;
 }
 
-/* A swipe opens the card at any speed, and a tap does. */
+static int leaves;
+static void leave(void *data) {
+  (void)data;
+  leaves++;
+}
+
+/* A swipe opens the card at any speed, and a tap does until the switch in More
+ * makes it leave: a finger's alone, and not out of a takeover. */
 static bool handle(bool left) {
   struct panel panel = {.width = 720,
                         .height = 1600,
@@ -296,11 +306,30 @@ static bool handle(bool left) {
                         .button = button};
   server = (struct server){.panel = &panel, .shown = true};
   server.menu.left = left;
+  server.events.leave = leave;
+  leaves = 0;
+  source = MENU_FINGER;
   bool ok = opens(0, 0, 1) && opens(MENU_SLOP - 2, 0, 1);
   for (int steps = 1; steps <= 40; steps++)
     ok = opens(40, 0, steps) && ok;
   ok = !opens(MENU_SWIPE - 2, 0, 7) && !opens(0, 40, 20) &&
-       !opens(-40, 0, 20) && ok;
+       !opens(-40, 0, 20) && !leaves && ok;
+  server_tap_return(&server, true);
+  ok = !opens(0, 0, 1) && leaves == 1 && ok;
+  ok = opens(40, 0, 20) && !opens(0, 40, 20) && leaves == 1 && ok;
+  source = MENU_POINTER;
+  ok = opens(0, 0, 1) && leaves == 1 && ok;
+  source = MENU_FINGER;
+  server.menu.on = true; /* a monitor has the card, for its mouse */
+  ok = opens(0, 0, 1) && leaves == 1 && ok;
+  server.menu.on = false;
+  server.menu.tab = MENU_ZOOM;
+  server_takeover(&server);
+  ok = opens(0, 0, 1) && server.menu.tab == MENU_MORE && !server.menu.scroll &&
+       leaves == 1 && ok;
+  server_tap_return(&server, false);
+  server.menu.tab = MENU_ZOOM;
+  ok = opens(0, 0, 1) && server.menu.tab == MENU_ZOOM && leaves == 1 && ok;
   menu_destroy(&server);
   forget(&card);
   if (!ok)
