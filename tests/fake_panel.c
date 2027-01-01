@@ -149,6 +149,8 @@ static void setting(void *data, int kind, int value) {
     server_touchpad(server, value);
   if (kind == CONTROL_TURN)
     view(panel, value, panel->zoom);
+  if (kind == CONTROL_TAP_RETURN)
+    server_tap_return(server, value);
   if (kind == CONTROL_AUTO)
     server_auto(server, value);
   if (kind == CONTROL_TURNS)
@@ -675,6 +677,10 @@ int main(int argc, char **argv) {
                                                  .empty_ms = 2000});
   if (!server)
     return 1;
+  if (getenv("TAP_RETURN"))
+    server_tap_return(server, true);
+  if (getenv("TAKEOVER"))
+    server_takeover(server);
   if (getenv("MENU"))
     server_brightness(server, 60);
   on_monitor = getenv("MONITOR") && !strcmp(getenv("MONITOR"), "on");

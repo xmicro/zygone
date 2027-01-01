@@ -44,6 +44,7 @@ enum target {
   FASTER,
   CUTOUT,
   KEYBOARD_ROW,
+  TAP_RETURN,
   AUTO,
   TURNS, /* + 0 to 3, for 0, 90, 180 and 270 */
   /* A finger that went down on the list and moved: it scrolls. */
@@ -457,7 +458,7 @@ static int menu_rows(const struct server *server, int rows[MENU_ROWS]) {
     if (row == MENU_SCREEN    ? server->menu.plugged
         : row == MENU_REFRESH ? !server->menu.on && server->menu.rate_count > 1
         : row == MENU_CAMERA || row == MENU_AUTO || row == MENU_TURNS ||
-                row == MENU_BRIGHTNESS
+                row == MENU_TAP_RETURN || row == MENU_BRIGHTNESS
             ? !server->menu.on
             : true)
       rows[count++] = row;
@@ -485,6 +486,9 @@ static void more_row(const struct canvas *c, const struct server *server,
   } else if (row == MENU_KEYBOARD) {
     switch_row(c, u, t, target == KEYBOARD_ROW, KEYBOARD, "Keyboard", true,
                server->osk.shown);
+  } else if (row == MENU_TAP_RETURN) {
+    switch_row(c, u, t, target == TAP_RETURN, ANDROID,
+               "Tap to return to Android", true, server->menu.tap_return);
   } else if (row == MENU_CAMERA) {
     const bool camera = has_camera(panel);
     switch_row(c, u, t, target == CUTOUT, NOTCH,
@@ -548,6 +552,7 @@ static void row_again(const struct server *server, double u, int target,
                     : target == MOVE                         ? MENU_SCREEN
                     : target == KEYBOARD_ROW                 ? MENU_KEYBOARD
                     : target == CUTOUT                       ? MENU_CAMERA
+                    : target == TAP_RETURN                   ? MENU_TAP_RETURN
                     : target == AUTO                         ? MENU_AUTO
                     : target >= TURNS && target < SCROLL     ? MENU_TURNS
                     : target == SLOWER || target == FASTER   ? MENU_REFRESH
@@ -634,7 +639,8 @@ static bool more_again(struct server *server, double u, int w, int h,
       was->brightness != now->brightness || was->barred != now->barred ||
       was->rate_count != now->rate_count || was->hz != now->hz ||
       was->plugged != now->plugged || was->on != now->on ||
-      was->follow != now->follow || !canvas_size(&server->menu.frame, w, h))
+      was->tap_return != now->tap_return || was->follow != now->follow ||
+      !canvas_size(&server->menu.frame, w, h))
     return false;
   if (was->row != now->row) {
     row_again(server, u, was->row, now->row);
@@ -663,6 +669,7 @@ static void draw_card(struct server *server) {
                             .follow = server->menu.follow,
                             .rate_count = server->menu.rate_count,
                             .hz = panel->hz,
+                            .tap_return = server->menu.tap_return,
                             .plugged = server->menu.plugged,
                             .on = server->menu.on};
   if (tab == MENU_MORE && more_again(server, u, w, h, &more))
@@ -890,6 +897,14 @@ void server_rates(struct server *server, const int *rates, int count) {
     menu_draw(server);
 }
 
+void server_tap_return(struct server *server, bool on) {
+  server->menu.tap_return = on;
+  if (server->menu.open)
+    menu_draw(server);
+}
+
+void server_takeover(struct server *server) { server->menu.takeover = true; }
+
 void server_menu_place(struct server *server, int place) {
   if (place < 0 || place >= 2000)
     return;
@@ -948,6 +963,8 @@ static int card_target(const struct server *server, double x, double y) {
       return KEYBOARD_ROW;
     if (row == MENU_CAMERA && has_camera(server->panel))
       return CUTOUT;
+    if (row == MENU_TAP_RETURN)
+      return TAP_RETURN;
     if (row == MENU_AUTO)
       return AUTO;
     if (row == MENU_TURNS) /* the last one that is on stays on */
@@ -1057,6 +1074,8 @@ static void act(void *data) {
     menu_draw(server);
   } else if (action == CUTOUT) {
     ask(server, CONTROL_CUTOUT, !under_camera(panel));
+  } else if (action == TAP_RETURN) {
+    ask(server, CONTROL_TAP_RETURN, !server->menu.tap_return);
   } else if (action == AUTO) {
     ask(server, CONTROL_AUTO, !server->menu.follow);
   } else if (action >= TURNS && action < SCROLL) {
@@ -1084,8 +1103,6 @@ static void stop_hold(struct server *server) {
     wl_event_source_timer_update(server->menu.hold_timer, 0);
 }
 
-/* A finger that went down on the handle: a tap or an inward swipe opens the
- * card, a finger held still can move it, anything else is let go of. */
 void menu_cancel(struct server *server) {
   stop_hold(server);
   server->menu.phase = DONE;
@@ -1093,8 +1110,12 @@ void menu_cancel(struct server *server) {
   menu_draw(server);
 }
 
-static void handle_finger(struct server *server, bool down, double x,
-                          double y) {
+/* A finger that went down on the handle: a tap or an inward swipe opens the
+ * card, a finger held still can move it, anything else is let go of. With
+ * "Tap to return to Android" on, a finger's tap leaves instead. Not from a
+ * takeover, which ends the desktop: there it opens More, with Return on top. */
+static void handle_finger(struct server *server, bool down, double x, double y,
+                          enum menu_source source) {
   struct panel *panel = server->panel;
   const double u = u_of(panel);
   const double dx = x - server->menu.press_x, dy = y - server->menu.press_y;
@@ -1105,6 +1126,15 @@ static void handle_finger(struct server *server, bool down, double x,
   case SWIPING:
     if (!down || (in >= MENU_SWIPE * u && in >= 1.5 * fabs(dy))) {
       const bool tap = !down && !moved && server->menu.phase == PRESSED;
+      const bool leaves = tap && source == MENU_FINGER &&
+                          server->menu.tap_return && !server->menu.on;
+      if (leaves && !server->menu.takeover && server->events.leave) {
+        menu_cancel(server);
+        server->events.leave(server->events.data);
+        return;
+      }
+      if (leaves)
+        server->menu.tab = MENU_MORE;
       stop_hold(server);
       server->menu.phase = DONE;
       server->menu.open = down || tap; /* a swipe, or a tap */
@@ -1199,13 +1229,14 @@ static void list_finger(struct server *server, double x, double y) {
         wl_event_loop_add_idle(server->loop, scrolled, server) != NULL;
 }
 
-void menu_finger(struct server *server, bool down, double x, double y) {
+void menu_finger(struct server *server, bool down, double x, double y,
+                 enum menu_source source) {
   const int target = server->menu.target;
   server->menu.last_x = x;
   server->menu.last_y = y;
   awake(server);
   if (target == HANDLE) {
-    handle_finger(server, down, x, y);
+    handle_finger(server, down, x, y, source);
     return;
   }
   if (down) {
@@ -1228,7 +1259,8 @@ void menu_finger(struct server *server, bool down, double x, double y) {
   /* A choice stays pressed until zygone's answer draws it made: drawn plain
    * in between, it flashed off first. */
   const bool choice = target == CUTOUT || target == KEYBOARD_ROW ||
-                      target == AUTO || (target >= TURNS && target < SCROLL) ||
+                      target == TAP_RETURN || target == AUTO ||
+                      (target >= TURNS && target < SCROLL) ||
                       ((target == TOUCHSCREEN || target == TOUCHPAD) &&
                        server->pad.on != (target == TOUCHPAD));
   if (!choice || target != lifted)

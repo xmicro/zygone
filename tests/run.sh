@@ -145,6 +145,14 @@ check "the server ends after it" ended
 MENU=1 PRESSURE=1 server
 check "a touchscreen that opens every slot on a tap: one finger, and the menu's keys work" timeout 30 "$BIN/scaled" "$T/socket" "$T/image" "$T/touch" "$T/device" $W $H ghost
 check "the server ends after it" ended
+MENU=1 TAP_RETURN=1 server
+check "a tap on the bar, when it is set to return: no card" timeout 30 "$BIN/scaled" "$T/socket" "$T/image" "$T/touch" "$T/device" $W $H leaving
+check "the server ends after it" ended
+check "it asked for Android once" sh -c 'test "$(grep -c "^leave$" "$1")" = 1' - "$T/log"
+MENU=1 TAP_RETURN=1 TAKEOVER=1 server
+check "the same in a takeover: More, and its Return" timeout 30 "$BIN/scaled" "$T/socket" "$T/image" "$T/touch" "$T/device" $W $H leaving takeover
+check "the server ends after it" ended
+check "only Return asked for Android" sh -c 'test "$(grep -c "^leave$" "$1")" = 1' - "$T/log"
 MONITOR=1 MENU=1 server
 check "More with a monitor plugged in: Move sends the desktop there, a mouse types on Zygone's keyboard, and Move brings it back" timeout 30 "$BIN/scaled" "$T/socket" "$T/image" "$T/touch" "$T/device" $W $H move
 check "the server ends after it" ended

@@ -247,6 +247,29 @@ static bool one_setting(void) {
   return keep_number(TOUCHPAD, 0) && visited(zooms) == END_GUEST && *said == 1;
 }
 
+/* A new screen gets the saved switch, including when it was turned off. */
+static bool tap_return(void) {
+  int pair[2];
+  if (socketpair(AF_UNIX, SOCK_SEQPACKET, 0, pair) < 0)
+    return false;
+  bool ok = true;
+  for (int on = 1; on >= 0; on--) {
+    ok &= keep_setting(CONTROL_TAP_RETURN, on) &&
+          !keep_setting(CONTROL_TAP_RETURN, 2);
+    send_mouse(pair[0]);
+    struct control_message m;
+    int seen = 0;
+    while (recv(pair[1], &m, sizeof(m), MSG_DONTWAIT) == sizeof(m))
+      if (m.type == CONTROL_TAP_RETURN && m.tap_return == on)
+        seen++;
+    ok &= seen == 1;
+  }
+  unlink(TAP_RETURN);
+  close(pair[0]);
+  close(pair[1]);
+  return ok;
+}
+
 /* Auto-rotate: the phone upside down, which is left out, then on its left side
  * twice; Turn right in the menu, which ends it; and the phone upright. */
 static void tilts(void) {
@@ -344,12 +367,14 @@ static void taken_over(void) {
   *limit = 60; /* since the desktop was shown */
   kill(getppid(), SIGUSR2);
   int given = 0;
+  bool told = false;
   while (!*said && hears(&message)) {
+    told |= message.type == CONTROL_TAKEOVER;
     if (message.type == CONTROL_EMPTY)
       given = message.empty_ms;
     if (message.type == CONTROL_WAKE && message.hz == 60 &&
         message.refresh == 144)
-      *said = given;
+      *said = told ? given : 1;
   }
 }
 static bool time_to_restart(void) {
@@ -609,6 +634,7 @@ static const struct {
     {"a client right after one that left without a window is served",
      next_client},
     {"a refused guest does not fill the phone with the log", log_flood},
+    {"the bar tap setting survives a new screen", tap_return},
     {"a setting from the menu brings back no other", one_setting},
     {"the phone turns the picture, until it is turned by hand", by_the_phone},
     {"nobody has the panel right after Volume Down", rests},

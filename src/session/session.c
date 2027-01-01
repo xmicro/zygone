@@ -38,6 +38,8 @@
 #define AUTO ZG_DIR "/auto"       /* 1: it turns with the phone */
 #define TURNS ZG_DIR "/turns"     /* those the arrows leave out, as bits */
 #define MONITOR ZG_DIR "/monitor" /* the one the guest was moved to last */
+/* 1: a tap on the menu's bar goes back to Android. */
+#define TAP_RETURN ZG_DIR "/tap-return"
 #define BUTTON ZG_DIR "/button"   /* where the menu's button was put */
 #define CUTOUT ZG_DIR "/cutout"   /* 1: the picture goes under the camera */
 #define REFRESH ZG_DIR "/refresh" /* the rate picked for takeovers, in Hz */
@@ -128,8 +130,9 @@ static bool keep_setting(int kind, int value) {
       : kind == CONTROL_AUTO && (value == 0 || value == 1)       ? AUTO
       : kind == CONTROL_TURNS && value >= 0 && value < TURNS_ALL ? TURNS
       : kind == CONTROL_ZOOM && value >= ZOOM_LEAST && value <= ZOOM_MOST ? ZOOM
-      : kind == CONTROL_BUTTON && value >= 0 && value < 2000 ? BUTTON
-      : kind == CONTROL_CUTOUT && (value == 0 || value == 1) ? CUTOUT
+      : kind == CONTROL_BUTTON && value >= 0 && value < 2000     ? BUTTON
+      : kind == CONTROL_TAP_RETURN && (value == 0 || value == 1) ? TAP_RETURN
+      : kind == CONTROL_CUTOUT && (value == 0 || value == 1)     ? CUTOUT
       : kind == CONTROL_REFRESH && value >= REFRESH_LEAST &&
               value <= REFRESH_MOST
           ? REFRESH
@@ -234,6 +237,7 @@ static void send_mouse(int screen_fd) {
                          follow = {.type = CONTROL_AUTO},
                          zoom = {.type = CONTROL_ZOOM},
                          button = {.type = CONTROL_BUTTON},
+                         tap = {.type = CONTROL_TAP_RETURN},
                          cutout = {.type = CONTROL_CUTOUT},
                          refresh = {.type = CONTROL_REFRESH};
   if (kept(MOUSE, &speed.speed))
@@ -248,6 +252,9 @@ static void send_mouse(int screen_fd) {
     send_fd(screen_fd, &turns, sizeof(turns), -1);
   if (kept(ZOOM, &zoom.zoom))
     send_fd(screen_fd, &zoom, sizeof(zoom), -1);
+  if (kept(TAP_RETURN, &tap.tap_return) &&
+      (tap.tap_return == 0 || tap.tap_return == 1))
+    send_fd(screen_fd, &tap, sizeof(tap), -1);
   if (kept(BUTTON, &button.button))
     send_fd(screen_fd, &button, sizeof(button), -1);
   if (kept(CUTOUT, &cutout.cutout))
@@ -267,6 +274,7 @@ static void send_setting(int screen_fd, int kind, int value) {
                                           .follow = value,
                                           .zoom = value,
                                           .button = value,
+                                          .tap_return = value,
                                           .cutout = value,
                                           .refresh = value};
   send_fd(screen_fd, &message, sizeof(message), -1);
@@ -327,6 +335,12 @@ static bool guest_keys(int screen_fd, struct input *input, bool takeover) {
         "the phone's keys stay Android's: another program holds them, or there "
         "is no /dev/uinput to pass its other keys on\n");
   return keys;
+}
+
+/* The menu asks before it leaves one. */
+static void tell_takeover(int screen_fd) {
+  const struct control_message message = {.type = CONTROL_TAKEOVER};
+  send_fd(screen_fd, &message, sizeof(message), -1);
 }
 
 static void hide(int screen_fd, struct input *input, long long *floor_until) {
@@ -916,6 +930,7 @@ static enum end visit(struct daemon *d, int first) {
             continue;
           backlight = level;
           ours = true;
+          tell_takeover(pair[0]);
           /* Android's way back takes half a minute: a desktop that restarts
            * gets the time it has in every other takeover. */
           send_fd(pair[0],
@@ -1034,6 +1049,8 @@ static enum end visit(struct daemon *d, int first) {
     if (!send_fd(pair[0], &show, sizeof(show),
                  screen.monitor ? -1 : input.touch))
       done = true;
+    if (ours)
+      tell_takeover(pair[0]);
     send_mouse(pair[0]);
     if (input.watch >= 0)
       send_devices(pair[0], &input);

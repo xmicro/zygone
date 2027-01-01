@@ -50,8 +50,8 @@ struct screen_message {
   int32_t type;
   int32_t pid;     /* GPU */
   int32_t setting; /* SETTING: CONTROL_MOUSE, _TOUCHPAD, _TURN, _ZOOM,
-                      _BUTTON, _CUTOUT, _TURNS, _AUTO or _REFRESH, from the
-                      control pipe or the menu */
+                      _BUTTON, _CUTOUT, _TURNS, _AUTO, _REFRESH or _TAP_RETURN,
+                      from the control pipe or the menu */
   int32_t value;   /* SETTING: in that one's own field's range. TILT: as TURN */
 };
 
@@ -82,6 +82,8 @@ enum control_type {
   CONTROL_POWER,      /* the power key, with Android's UI up: the phone goes to
                          sleep, or wakes */
   CONTROL_REFRESH,    /* the rate a takeover holds the panel at */
+  CONTROL_TAP_RETURN, /* a finger tap on the bar returns to Android */
+  CONTROL_TAKEOVER,   /* Android's UI is gone for the rest of this visit */
 };
 
 /* A real touchpad: where its axes begin and how long they are, in its own
@@ -128,6 +130,7 @@ struct control_message {
                      */
   int32_t
       button; /* BUTTON: how far down, 0 to 999, and 1000 more on the right */
+  int32_t tap_return; /* TAP_RETURN: 1 or 0 */
 };
 
 #endif

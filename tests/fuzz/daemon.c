@@ -145,6 +145,8 @@ static void screen_hears(void) {
     MUST(m.type != CONTROL_TURNS || (m.barred >= 0 && m.barred < TURNS_ALL));
     MUST(m.type != CONTROL_REFRESH ||
          (m.refresh >= REFRESH_LEAST && m.refresh <= REFRESH_MOST));
+    MUST(m.type != CONTROL_TAP_RETURN || m.tap_return == 0 ||
+         m.tap_return == 1);
     MUST(m.type != CONTROL_BUTTON || (m.button >= 0 && m.button < 2000));
     close(fd);
   }

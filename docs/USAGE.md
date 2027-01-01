@@ -277,6 +277,7 @@ In `/data/local/zygone`:
 | `turn-monitor`, `zoom-monitor` | What `rotate` and `scale` kept on a monitor. |
 | `on-monitor` | There while the desktop is on a monitor, so the next daemon gives it back if this one is killed. |
 | `refresh` | The rate that was picked for takeovers, in Hz. No file: the fastest that Android uses. |
+| `tap-return` | The [one-tap return setting](INPUT.md#zygones-menu), off by default. |
 | `cutout`, `button` | "Use the camera area", and where the menu's bar was put. |
 | `rotation` | Android's own auto-rotate setting, while Zygone holds it. |
 | `zygone.jar`, `libzygone.so`, `virgl-server`, `sensors.so` | The screen process, the VirGL server, and what lets the sensor service run by itself, unpacked at each start of the daemon and removed at its end. |

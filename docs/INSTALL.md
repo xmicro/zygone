@@ -77,9 +77,9 @@ first.
 2. **Start the container** in Droidspaces, or restart it. The phone's screen switches to the desktop, and
    touches go to it. From now on this happens whenever the container starts, at boot too.
 3. **Back to Android:** tap the bar on the screen's right edge, then More, then Return, or hold Volume Down
-   for 5 seconds. The desktop waits, and [the app](#the-app) or `/data/local/zygone/bin/zygone show` brings it
-   back. Logging out of the desktop gives Android back too, and the desktop stays down until the container starts
-   again.
+   for 5 seconds. [One tap on the bar](INPUT.md#zygones-menu) can do it too. The desktop waits, and
+   [the app](#the-app) or `/data/local/zygone/bin/zygone show` brings it back. Logging out of the desktop gives
+   Android back too, and the desktop stays down until the container starts again.
 
 Android runs on underneath, apps and notifications included. One container's desktop is shown at a time. To
 give the phone to Linux alone, read [Takeover](TAKEOVER.md).

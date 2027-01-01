@@ -81,6 +81,10 @@ void server_auto(struct server *server, bool on);
  * them from two on. */
 #define RATES_MOST 16
 void server_rates(struct server *server, const int *rates, int count);
+/* Whether a finger's tap on the menu's handle goes back to Android. */
+void server_tap_return(struct server *server, bool on);
+/* Android's UI is gone until the server ends: leaving ends the desktop too. */
+void server_takeover(struct server *server);
 /* The panel's size or turn changed: windows and outputs are told. */
 void server_resized(struct server *server);
 /* fd gives struct input_event from a multi-touch screen whose axes end at max_x
