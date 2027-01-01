@@ -313,11 +313,51 @@ static bool rates(void) {
   return ok;
 }
 
+/* A finger on the handle that goes to in, along in so many steps, and lifts.
+ * Whether the card is open then. */
+static bool opens(double in, double along, int steps) {
+  const struct panel *panel = server.panel;
+  const double u = menu_u(panel->width, panel->height);
+  const double way = server.menu.left ? u : -u;
+  double x, y;
+  menu_button_at(panel->width, panel->height, 0, !server.menu.left, MENU_PLACE,
+                 &x, &y);
+  server.menu.open = false;
+  menu_wants(&server, x, y);
+  for (int i = 1; i <= steps; i++)
+    menu_finger(&server, true, x + in * way * i / steps,
+                y + along * u * i / steps);
+  menu_finger(&server, false, x + in * way, y + along * u);
+  return server.menu.open;
+}
+
+/* A swipe opens the card at any speed, and a tap does. */
+static bool handle(bool left) {
+  struct panel panel = {.width = 720,
+                        .height = 1600,
+                        .zoom = 100,
+                        .density = 100,
+                        .menu = menu,
+                        .button = button};
+  server = (struct server){.panel = &panel, .shown = true};
+  server.menu.left = left;
+  bool ok = opens(0, 0, 1) && opens(MENU_SLOP - 2, 0, 1);
+  for (int steps = 1; steps <= 40; steps++)
+    ok = opens(40, 0, steps) && ok;
+  ok = !opens(MENU_SWIPE - 2, 0, 7) && !opens(0, 40, 20) &&
+       !opens(-40, 0, 20) && ok;
+  menu_destroy(&server);
+  forget(&card);
+  if (!ok)
+    printf("the handle on the %s\n", left ? "left" : "right");
+  return ok;
+}
+
 int main(void) {
   srand(1);
   /* The second has rows of More that are no whole number of pixels. */
-  return orientations() && rates() && touches(720, 1600, 500) &&
-                 touches(720, 1520, 500)
+  return handle(false) && handle(true) && orientations() && rates() &&
+                 touches(720, 1600, 500) && touches(720, 1520, 500)
              ? 0
              : 1;
 }

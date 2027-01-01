@@ -2020,7 +2020,9 @@ int main(int argc, char **argv) {
     expect("a tap beside it closes it",
            panel_at(panel, zoomed_w, probe_x, probe_y), 0, 0xff102030u, 0);
     finger_at(argv[3], 0, (int)(lx * 1.25), (int)(ly * 1.25), true);
-    finger_at(argv[3], 0, (int)((lx + 30 * u) * 1.25), (int)(ly * 1.25), true);
+    for (int i = 1; i <= 10; i++) /* slowly: each place is told */
+      finger_at(argv[3], 0, (int)((lx + 3 * i * u) * 1.25), (int)(ly * 1.25),
+                true);
     settle(display);
     expect("a swipe in: the card, before the finger lifts",
            (panel_at(panel, zoomed_w, probe_x, probe_y) & 0xf0f0f0) == 0, 0, 1,

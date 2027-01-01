@@ -53,6 +53,7 @@ enum target {
 /* What a finger on the handle is doing. */
 enum phase {
   PRESSED, /* down, and not yet anything else */
+  SWIPING, /* inward, too far for a tap and not yet far enough to open */
   ARMED,   /* held still: the handle can be moved */
   MOVING,
   DONE, /* opened, or let go of: the rest of the touch does nothing */
@@ -1101,14 +1102,20 @@ static void handle_finger(struct server *server, bool down, double x,
   const double in = server->menu.left ? dx : -dx; /* toward the middle */
   switch (server->menu.phase) {
   case PRESSED:
+  case SWIPING:
     if (!down || (in >= MENU_SWIPE * u && in >= 1.5 * fabs(dy))) {
+      const bool tap = !down && !moved && server->menu.phase == PRESSED;
       stop_hold(server);
       server->menu.phase = DONE;
-      server->menu.open = !down ? !moved : true; /* a tap, or a swipe */
+      server->menu.open = down || tap; /* a swipe, or a tap */
       server->menu.scroll = 0;
       if (server->menu.open && server->events.menu)
         server->events.menu(server->events.data);
       menu_draw(server);
+    } else if (moved && in >= 1.5 * fabs(dy)) {
+      /* Let go of here, only a swipe fast enough to skip this opened it. */
+      stop_hold(server);
+      server->menu.phase = SWIPING;
     } else if (moved) { /* along the edge, or out: not for us */
       stop_hold(server);
       server->menu.phase = DONE;
