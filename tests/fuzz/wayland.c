@@ -978,7 +978,8 @@ static void step(const uint8_t *s, const uint8_t *shape) {
         CONTROL_HIDE,       CONTROL_MOUSE,   CONTROL_TOUCHPAD, CONTROL_TURN,
         CONTROL_ZOOM,       CONTROL_BUTTON,  CONTROL_VOLUME,   CONTROL_CUTOUT,
         CONTROL_ZOOM,       CONTROL_TURN,    CONTROL_TOUCHPAD, CONTROL_GPU,
-        CONTROL_BRIGHTNESS, CONTROL_MONITOR, CONTROL_TURNS,    CONTROL_AUTO};
+        CONTROL_BRIGHTNESS, CONTROL_MONITOR, CONTROL_TURNS,    CONTROL_AUTO,
+        CONTROL_REFRESH};
     const int ask = asks[a[0] % sizeof(asks)];
     world_ask(ask, ask == CONTROL_TURN     ? a[1] % 4 * 90
                    : ask == CONTROL_ZOOM   ? 50 + a[1]

@@ -180,8 +180,9 @@ Adreno with lfdevs' Mesa. `DESKTOP_GPU=turnip` sets the two variables that fix i
 
 **An X11 OpenGL program on an Adreno ends with `X error: 11`, or crashes.** `glxinfo` prints
 `xcb_dri3_pixmap_from_buffer[s] failed` and `X error: 11`; `glxgears` crashes. lfdevs' kgsl driver marks its
-pictures with a number only [Termux:X11](https://github.com/termux/termux-x11) knows, and Xwayland refuses them.
-Reported as [#142](https://github.com/lfdevs/mesa-for-android-container/issues/142). Workaround:
+pictures with a number only [Termux:X11](https://github.com/termux/termux-x11) knows, and Xwayland refuses them
+([#142](https://github.com/lfdevs/mesa-for-android-container/issues/142)). Their release
+[`r2` of 20261129](https://github.com/lfdevs/mesa-for-android-container/releases/tag/mesa-27.0.0-devel-20261129-r2) has a fix, so update the Mesa first. With an older one:
 [X11 programs on an Adreno](gpu/turnip/README.md#xfce-and-other-x11-programs).
 
 **Plasma on Zink has no animations.** KWin turns them off when it thinks it draws on the CPU:
@@ -190,11 +191,12 @@ Reported as [#142](https://github.com/lfdevs/mesa-for-android-container/issues/1
   on `llvmpipe` (its support information says so). `MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE_DRI3=1` fixes
   it: see [Adreno](gpu/turnip/README.md#zink-instead).
 - **Turnip did not load, on Arch.** lfdevs' Turnip needs `libdisplay-info.so.3`, and Arch has `.so.4`.
-  Reported as [#143](https://github.com/lfdevs/mesa-for-android-container/issues/143).
-- **KWin 6.8 and later asks EGL**, and lfdevs' Mesa gives every Zink display the software device, also on a
+  Their release [`r2` of 20261129](https://github.com/lfdevs/mesa-for-android-container/releases/tag/mesa-27.0.0-devel-20261129-r2) should fix it
+  ([#143](https://github.com/lfdevs/mesa-for-android-container/issues/143)).
+- **KWin 6.8 and later asks EGL**, and lfdevs' Mesa before that `r2` gives every Zink display the software device, also on a
   GPU. The support information names the GPU and there are still no animations. The Mali Mesa fork's
   [`7dda980`](https://github.com/ravindu644/mesa-for-android-container/commit/7dda9804f08795913192dfd437631c93a0de01b9)
-  fixes it there. Reported as [#144](https://github.com/lfdevs/mesa-for-android-container/issues/144).
+  has the same fix ([#144](https://github.com/lfdevs/mesa-for-android-container/issues/144)).
 
 **Plasma on a Mali draws black, and its journal fills with `MESA: error: ZINK: vkCreateSemaphore failed
 (VK_ERROR_INVALID_EXTERNAL_HANDLE)`.** From the guest's Zink on PanVK, seen on a Mali-G57 with the patched

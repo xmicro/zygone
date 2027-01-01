@@ -248,7 +248,7 @@ for name in os.listdir(os.path.join(folder, "wayland")):
 
 LINES = (b"touchpad on\n", b"touchpad off\n", b"mouse 10\n", b"mouse 1000\n",
          b"rotate 90\n", b"rotate 45\n", b"scale 300\n", b"brightness 100\n",
-         b"cutout on\n", b"cutout off\n", b"scale 00300\n", b"\0\n", b"\n")
+         b"cutout on\n", b"cutout off\n", b"refresh 144\n", b"scale 00300\n", b"\0\n", b"\n")
 every = b"".join(LINES)
 save("settings", {
     "one by one": b"".join(bytes([len(line)]) + line for line in LINES),

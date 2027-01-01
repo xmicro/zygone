@@ -28,14 +28,24 @@ person, "pixels" means a checked screenshot. The guest settings behind these run
 | A plain chroot, Alpine 3.25.1: foot, weston 16 with its desktop shell, a VirGL program in it | | | | pixels | |
 | OpenGL through [VirGL](gpu/virgl/README.md), Zygone's own server: XFCE, Wayland programs, a takeover | pixels, `virgl (Mali-G57 MC2)` | pixels, `virgl (Adreno (TM) 505)`, 32-bit server, single programs | pixels, `virgl (Mali-G76)`, single programs | pixels, `virgl (Adreno (TM) 610)`, single programs and inside Plasma Mobile | |
 | glxgears on stock Xwayland, Mesa on the CPU, unprivileged Ubuntu 24.04 container | | pixels, about 305 fps | | | |
+| The desktop [on a monitor](USAGE.md#show), Android on the phone | | | seen with a television, Plasma included, also while the phone slept | | |
+| [Auto-rotate](USAGE.md#auto-rotate) | in a takeover | | with Android's UI on | | |
+| The [refresh rate](TAKEOVER.md#the-refresh-rate) picked in a takeover | 60 and 90 Hz, measured, and Plasma was told each time | | | | |
 | A GPU desktop's picture | as Android layers, see [A picture in layers](#a-picture-in-layers) | | drawn by its Mali when stacked, else copied by the CPU | shown without a copy | copied: its mapper refused the guest's memory (`validateBufferSize(...) failed: 3`) |
 | Android 16's SurfaceFlinger with a GPU desktop shown | | | | | rebooted the phone on 1.1.2 or 1.1.3, see `findings.md`; no reboot on 1.1.5, reported by its owner |
 
 Zygone's GPU now draws memory the mapper refuses into pictures of its own. That way was checked on the M14
 forced into it, not on the F6.
 
-Not tested anywhere: Android 10 and 11, the older HIDL lights service, and any phone that is not a Samsung in
-our own hands: the POCO F6 is its owner's.
+Reported by their owners:
+
+- **OnePlus Pad 2 Pro** (`OPD2413`, ColorOS 16): `zygone refresh 144` in a takeover, measured at 143.98 Hz, above
+  Android's own limit of 120 there.
+- **Xiaomi Pad 7 Pro** (`muyu`, HyperOS 3.0.11): bspwm in landscape, shown without a copy with a patched Mesa
+  ([lfdevs' #154](https://github.com/lfdevs/mesa-for-android-container/pull/154)), and copied without it.
+
+Not tested anywhere: Android 11, and the older HIDL lights service. Android 10 ran in an emulator only. The phones in our
+own hands are Samsungs, and the others are their owners'.
 
 ## Dragging a window
 

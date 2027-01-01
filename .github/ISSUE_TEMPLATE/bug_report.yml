@@ -19,7 +19,7 @@ body:
     attributes:
       label: Zygone version
       description: The first line of `/data/local/zygone/bin/zygone check`.
-      placeholder: v1.6.0
+      placeholder: v2.0.0
     validations:
       required: true
 

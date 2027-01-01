@@ -47,14 +47,20 @@ as after a restart.
 If `zygone` dies, a watcher process that outlives it does every step of coming back. If the screen process
 dies, `zygone` brings Android back itself.
 
+## The refresh rate
+
+Android steers the panel's refresh rate, and in a takeover it is gone. So on Android 12 and later Zygone holds one rate
+until Android is back: the fastest that Android let apps draw at, or the one you pick with Refresh rate in
+[the menu's More](INPUT.md#zygones-menu) or [`zygone refresh`](USAGE.md#refresh). Any rate the panel has can be picked,
+also one above Android's own limit. It is kept for the next takeover, and the desktop is told the new rate.
+
 ## What the container needs
 
 - **A privileged container with host networking.** It runs the Wi-Fi itself, for example with NetworkManager.
   Trust it: its root can change the phone's whole network. Without host networking `zygone` warns that
   nothing joins a network while Android is gone.
 - **[A desktop that starts at boot](DESKTOPS.md#install-a-desktop),** once `/run/zygone/wayland-0` is there. The
-  takeover gives the container [the screen](DESKTOPS.md#give-the-container-the-screen) itself, with a bind mount, if
-  it does not have it.
+  takeover gives the container [the screen](DESKTOPS.md#give-the-container-the-screen) itself, if it does not have it.
 - **Network programs that stay off while Android is up,** or NetworkManager and Android fight over the Wi-Fi.
   This check tells them apart. As root in the container, put it at
   `/etc/systemd/system/NetworkManager.service.d/zygone.conf`, then run `systemctl daemon-reload`:

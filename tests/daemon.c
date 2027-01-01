@@ -372,12 +372,16 @@ static void taken_over(void) {
     told |= message.type == CONTROL_TAKEOVER;
     if (message.type == CONTROL_EMPTY)
       given = message.empty_ms;
-    if (message.type == CONTROL_WAKE && message.hz == 60)
+    if (message.type == CONTROL_WAKE && message.hz == 60 &&
+        message.refresh == 144)
       *said = told ? given : 1;
   }
 }
 static bool time_to_restart(void) {
-  return write_file(REQUEST, "takeover\n", 9, 0600) &&
+  return keep_setting(CONTROL_REFRESH, 144) &&
+         !keep_setting(CONTROL_REFRESH, REFRESH_LEAST - 1) &&
+         !keep_setting(CONTROL_REFRESH, REFRESH_MOST + 1) &&
+         write_file(REQUEST, "takeover\n", 9, 0600) &&
          visited(taken_over) == END_GUEST && *said == EMPTY_BOOTED_MS;
 }
 

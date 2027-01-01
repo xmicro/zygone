@@ -15,8 +15,7 @@ Commands:
                             /data/local/zygone/guest, and a desktop that
                             connects is shown. The module runs it at boot
   takeover                  Stop Android's UI and show the desktop. -n NAME:
-                            that container starts, or restarts, with the folder
-                            bound in
+                            that container starts, or restarts, with the screen
   clawd [SECONDS]           Show Clawd, the test program, 30 seconds at first
   show [phone|monitor]      Show the desktop again after Back to Android, or
                             move it to a monitor that is plugged in, and back
@@ -36,15 +35,18 @@ Settings:
                             90,270 leaves out 0 and 180
   scale PERCENT             Show the picture larger, 50 to 300, 100 at first. Below
                             100, smaller and sharper
+  refresh HZ                The rate a takeover holds the panel at: one that it
+                            has, the fastest that Android uses at first
 
 Options:
   -n, --name=NAME           takeover: the Droidspaces container to start
   -f, --foreground          daemon: stay in the foreground
   -h, --help                Show this help
 
-A container sees the screen when /data/local/zygone/guest is bound to
-/run/zygone in it: a bind mount in its Droidspaces settings. Its desktop
-connects to /run/zygone/wayland-0. One container's desktop is shown at a time.
+A container sees the screen when Zygone display is on in its Droidspaces
+settings, or when /data/local/zygone/guest is bound to /run/zygone
+in it. Its desktop connects to /run/zygone/wayland-0.
+One container's desktop is shown at a time.
 Back to Android in the menu, or Volume Down held for 5 seconds, ends a takeover;
 without one, Android shows again and the desktop waits for 'zygone show'.
 Settings are kept, and a running zygone changes at once.
@@ -116,8 +118,9 @@ desktop that is shown` and returns 0, or a `refused:` line and returns 1:
 - `refused: it is not safe now, see /data/local/zygone/log`: see
   [Troubleshooting](TROUBLESHOOTING.md#messages-from-zygone).
 
-With `-n` Droidspaces starts the container with Zygone's folder bound to `/run/zygone` (its `-B` option, kept
-in the container's settings), stopping it first if it runs. The rest is on [Takeover](TAKEOVER.md).
+With `-n` Droidspaces starts the container with its [Zygone display](DESKTOPS.md#give-the-container-the-screen) on,
+stopping it first if it runs. Droidspaces 7.6.0 and older have none, and Anland's display cannot be on beside it: then the
+container gets the bind mount. Droidspaces keeps either in the container's settings. The rest is on [Takeover](TAKEOVER.md).
 
 ## clawd
 
@@ -180,6 +183,17 @@ Where it is stretched, a desktop with a scale setting of its own is sharp with t
 with `/data/local/zygone/bin/zygone scale 75` looks like 150 % with sharp text. `logcat -s zygone` says
 whether the desktop asked for the scale.
 
+## refresh
+
+`/data/local/zygone/bin/zygone refresh 144` holds the panel at 144 Hz in every
+[takeover](TAKEOVER.md#the-refresh-rate), from now on. The menu has the same as Refresh rate in
+[More](INPUT.md#zygones-menu). Without a takeover Android steers the panel, and the number waits for the next one.
+
+It has to be a rate that the panel has at the size it runs at. With another one the takeover holds the fastest rate
+that Android let apps draw at, as it does at first. `/data/local/zygone/log` has the panel's list, `the panel can
+refresh at`, and what it really does, `the panel refreshes at`. Android 12 and later: before that the phone keeps to
+its own rate.
+
 ## show
 
 Shows the desktop again after Back to Android without a takeover, as it was. Prints `shown`, also when it was
@@ -226,7 +240,7 @@ Prints `running, pid N, log in /data/local/zygone/log`, or `not running`.
 
 ## From inside the guest
 
-The four settings, brightness and the camera area are also in [Zygone's menu](INPUT.md#zygones-menu). From a
+These settings, brightness and the camera area are also in [Zygone's menu](INPUT.md#zygones-menu). From a
 terminal in the desktop, with no root, write one line into the pipe `/run/zygone/control`:
 
 ```
@@ -234,6 +248,7 @@ echo "touchpad on" > /run/zygone/control       # or off
 echo "mouse 60" > /run/zygone/control
 echo "rotate 90" > /run/zygone/control
 echo "scale 150" > /run/zygone/control
+echo "refresh 120" > /run/zygone/control       # in a takeover, one of the panel's rates
 echo "brightness 70" > /run/zygone/control     # 1 to 100, as Android's slider
 echo "cutout on" > /run/zygone/control         # the desktop gets the camera's strip, or off
 ```
@@ -261,6 +276,7 @@ In `/data/local/zygone`:
 | `monitor` | The monitor a desktop was moved to last, by SurfaceFlinger's id. |
 | `turn-monitor`, `zoom-monitor` | What `rotate` and `scale` kept on a monitor. |
 | `on-monitor` | There while the desktop is on a monitor, so the next daemon gives it back if this one is killed. |
+| `refresh` | The rate that was picked for takeovers, in Hz. No file: the fastest that Android uses. |
 | `tap-return` | The [one-tap return setting](INPUT.md#zygones-menu), off by default. |
 | `cutout`, `button` | "Use the camera area", and where the menu's bar was put. |
 | `rotation` | Android's own auto-rotate setting, while Zygone holds it. |

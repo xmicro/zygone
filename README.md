@@ -20,7 +20,9 @@ left it.
   Booted so far: Plasma, Plasma Mobile, GNOME, Phosh, Hyprland, Niri, Sway, Weston, and XFCE through Xwayland.
   GPU acceleration works on Adreno and Mali.
 - **Rotation and scale done for the desktop.** Zygone turns and scales the picture itself, from its menu on
-  the screen's edge, so a desktop needs no rotation or odd scale of its own.
+  the screen's edge, so a desktop needs no rotation or odd scale of its own. It can turn with the phone too.
+- **On a monitor as well.** Plug one in and [move the desktop there](docs/USAGE.md#show) from the menu. Android keeps
+  the phone's own screen meanwhile.
 - **Android and Linux, one tap apart.** The desktop waits while you use Android, and Zygone's small
   [companion app](docs/INSTALL.md#the-app) brings it back, from its icon or a Quick Settings tile.
 - **Touch, mouse, keyboard and sound.** The touchscreen can be a touchpad, a USB mouse or keyboard can be
@@ -33,7 +35,7 @@ left it.
 
 ## Get started
 
-1. Have a rooted phone with Android 10 or newer, and a Droidspaces container on it that boots systemd, with a
+1. Have a rooted phone with Android 10 or newer, and a Droidspaces container on it that boots systemd or OpenRC, with a
    desktop installed. A few parts need Android 11 or 12: see [what you need](docs/INSTALL.md#what-you-need).
 2. Install the zip from the [releases page](https://github.com/ravindu644/zygone/releases) as a module in
    KernelSU, Magisk or APatch, and reboot. The module's description then says `🟢 Daemon running`. Test, as root:

@@ -40,14 +40,17 @@ curl -fL --create-dirs -o /etc/systemd/system/zygone-desktop.service.d/turnip-zi
 
 Its `MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE_DRI3=1` matters: without it Zink looks for the Vulkan device
 of Zygone's display node, Turnip on kgsl has none, and KWin composites on llvmpipe with its animations off. On
-Arch, lfdevs' Turnip `1:27.0.0-94` does not load: it needs `libdisplay-info.so.3`, and Arch has only `.so.4`
-([#143](https://github.com/lfdevs/mesa-for-android-container/issues/143)). The kgsl driver does not need it.
+Arch, lfdevs' Turnip `1:27.0.0-94` does not load: it needs `libdisplay-info.so.3`, and Arch has only `.so.4`. Their
+release [`r2` of 20261129](https://github.com/lfdevs/mesa-for-android-container/releases/tag/mesa-27.0.0-devel-20261129-r2)
+should fix it ([#143](https://github.com/lfdevs/mesa-for-android-container/issues/143)). The kgsl driver does not need it.
 
 ## XFCE and other X11 programs
 
-That Mesa marks its pictures for [Termux:X11](https://github.com/termux/termux-x11) only. Xwayland refuses
-them, and an X11 OpenGL program on the kgsl driver dies with `X error: 11`
-([#142](https://github.com/lfdevs/mesa-for-android-container/issues/142)). Until a fixed build is out:
+Before its release [`r2` of 20261129](https://github.com/lfdevs/mesa-for-android-container/releases/tag/mesa-27.0.0-devel-20261129-r2),
+that Mesa marks its pictures for [Termux:X11](https://github.com/termux/termux-x11) only. Xwayland refuses them, and an
+X11 OpenGL program on the kgsl driver dies with `X error: 11`
+([#142](https://github.com/lfdevs/mesa-for-android-container/issues/142)). `r2` has a fix, which was not tried here. This
+works with both:
 
 - **XFCE and other X11 desktops:** `DESKTOP_GPU=turnip` gives the kgsl driver to Xwayland alone. The desktop's programs
   then run on Zink over Turnip. Full-screen glxgears on an Adreno 610: 84 FPS, against 50 on llvmpipe. EGL-on-X11

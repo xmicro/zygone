@@ -115,8 +115,10 @@ gets the folder with a bind mount. All of it is in `src/session/session.c`, unle
   The modes let a container's own users in. On the phone, SELinux keeps everyone but root out: the folder is
   `system_data_file`, and on the Galaxy S10 (enforcing, 22 December 2026) `adb shell`'s `u:r:shell:s0` was
   refused even a `stat` of the socket.
-- **The bind** is Droidspaces', `/data/local/zygone/guest` to `/run/zygone`: the container's `bind_mounts`
-  setting, or `-B` on `start`, which Droidspaces saves there. A container that restarts gets the same folder
+- **The bind** is Droidspaces', `/data/local/zygone/guest` to `/run/zygone`: its `--zygone`, which it saves as the
+  container's `enable_zygone`, or `bind_mounts` and `-B`. A takeover starts its container with `--zygone`, and with `-B`
+  where Droidspaces has no such option or Anland's display is on (`container_start()` in `src/target/container.c`).
+  A container that restarts gets the same folder
   again, with the socket still listening, so nothing has to be made again. Until 22 December 2026 Zygone forked
   a child into the guest's namespaces to make the files in the guest's own `/run`, and a guest that restarted
   took the socket with it (`findings.md`).
@@ -279,13 +281,17 @@ panel, `AChoreographer`'s. While that is off, SurfaceFlinger makes one up, a tic
 A takeover that began during a visit and ends on Volume Down is followed by 5 seconds in which nobody can
 connect, so a desktop that restarts itself does not take the panel right back.
 
-Settings take one of two ways in. `zygone mouse`, `touchpad`, `rotate`, `auto-rotate`, `orientations` and `scale`
-write their number into a file in `/data/local/zygone` and send the running `zygone` `SIGUSR1`. A line in the guest's
+Settings take one of two ways in. `zygone mouse`, `touchpad`, `rotate`, `auto-rotate`, `orientations`, `scale` and
+`refresh` write their number into a file in `/data/local/zygone` and send the running `zygone` `SIGUSR1`. A line in the guest's
 `/run/zygone/control`, which is `/data/local/zygone/guest/control` on the phone, is read by the server
 (`settings.c`), which drops whatever is not exactly a setting and sends `SCREEN_SETTING`, only the last of each
 kind in 50 ms, so that a flood cannot keep `zygone` writing. `zygone` checks the range again and writes the same file. After a command it sends
 the kept settings to the screen process, after a line in the pipe or a tap in the menu only that one, and the screen
 process applies them at once.
+
+`refresh` is for takeovers alone. `CONTROL_SHOW` and `CONTROL_WAKE` carry it beside Android's fastest rate, and the
+screen process asks SurfaceFlinger which rates the panel has. `Power.pinRefreshRate()` allows one of them alone, with
+the call system_server sets its own limits with, measures what the panel really does, and steps it again if it is wrong.
 
 Auto-rotate reads the accelerometer in the screen process, on a thread of its own (`tilt.c`), and only while the
 guest is seen. `tilt.h` makes a turn of it once one way up has lasted 0.3 seconds. The screen process sends that as

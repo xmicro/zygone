@@ -40,6 +40,8 @@ enum target {
   MOVE,
   DIMMER, /* More's list */
   BRIGHTER,
+  SLOWER,
+  FASTER,
   CUTOUT,
   KEYBOARD_ROW,
   TAP_RETURN,
@@ -77,6 +79,7 @@ enum glyph {
   MONITOR,  /* one on its foot */
   LYING,    /* a phone on its side */
   TILTED,   /* a phone at an angle, with an arrow past each end */
+  HERTZ,    /* "Hz" in a frame */
 };
 
 /* A glyph drawn on a 24 by 24 grid, the box's top left at x, y. ground is the
@@ -202,6 +205,15 @@ static void glyph(const struct canvas *c, enum glyph which, double x, double y,
     LINE(5.5, 9.5, 9.5, 5.5, 1.75);
     ARC(12, 12, 10, -80, 60, 1.75);
     ARC(12, 12, 10, 100, 60, 1.75);
+    break;
+  case HERTZ:
+    OUTLINE(1.5, 4, 22.5, 20, 3, 1.75);
+    LINE(6, 8.5, 6, 15.5, 1.75);
+    LINE(11, 8.5, 11, 15.5, 1.75);
+    LINE(6, 12, 11, 12, 1.75);
+    LINE(14.5, 11, 18, 11, 1.75);
+    LINE(18, 11, 14.5, 15.5, 1.75);
+    LINE(14.5, 15.5, 18, 15.5, 1.75);
     break;
   }
 #undef LINE
@@ -348,6 +360,19 @@ static int dimmer(int percent) {
   return next < MENU_BRIGHTNESS_LEAST ? MENU_BRIGHTNESS_LEAST : next;
 }
 
+/* The panel's next rate up or down, or the one it has when there is none. */
+static int next_rate(const struct server *server, bool up) {
+  const int now = server->panel->hz;
+  int next = now;
+  for (int i = 0; i < server->menu.rate_count; i++) {
+    const int rate = server->menu.rates[i];
+    if (up ? rate > now && (next == now || rate < next)
+           : rate < now && (next == now || rate > next))
+      next = rate;
+  }
+  return next;
+}
+
 /* The turn one arrow's step from now, past those left out: now itself when
  * there is no other. A monitor stands on its foot, so there it is all four. */
 static int next_turn(const struct server *server, int step) {
@@ -402,6 +427,19 @@ static void key_row(const struct canvas *c, double u, double t, bool pressed,
             draw_colour(pressed ? 0 : INK, 1), does);
 }
 
+/* A row with a value between two small keys. */
+static void step_row(const struct canvas *c, double u, double t,
+                     enum glyph which, const char *name, const char *value,
+                     bool less, bool more, bool less_off, bool more_off) {
+  glyph(c, which, 12 * u, (t + 14) * u, 20 * u, draw_colour(LABEL, 1),
+        draw_colour(0, 0.88));
+  text_from(c, u, 44, t + 24, 14, 130, draw_colour(INK, 1), name);
+  key(c, u, MENU_DIMMER_X, t + 24, 28, MINUS, 14, less, less_off);
+  draw_text(c, 238 * u, (t + 24) * u, 14 * u, 56 * u, draw_colour(INK, 1),
+            value);
+  key(c, u, MENU_BRIGHTER_X, t + 24, 28, PLUS, 14, more, more_off);
+}
+
 /* Where a tab is. Not at all, below 0, for the touchscreen's on a monitor: the
  * other four stand in the middle. */
 static double tab_x(const struct server *server, int tab) {
@@ -417,7 +455,8 @@ static double tab_x(const struct server *server, int tab) {
 static int menu_rows(const struct server *server, int rows[MENU_ROWS]) {
   int count = 0;
   for (int row = 0; row < MENU_ROWS; row++)
-    if (row == MENU_SCREEN ? server->menu.plugged
+    if (row == MENU_SCREEN    ? server->menu.plugged
+        : row == MENU_REFRESH ? !server->menu.on && server->menu.rate_count > 1
         : row == MENU_CAMERA || row == MENU_AUTO || row == MENU_TURNS ||
                 row == MENU_TAP_RETURN || row == MENU_BRIGHTNESS
             ? !server->menu.on
@@ -475,18 +514,19 @@ static void more_row(const struct canvas *c, const struct server *server,
       draw_text(c, MENU_TURN_X(i) * u, (t + 24) * u, 12 * u, 36 * u,
                 draw_colour(pressed || on ? 0 : LABEL, 1), name);
     }
+  } else if (row == MENU_REFRESH) {
+    char value[16];
+    snprintf(value, sizeof(value), "%d Hz", panel->hz);
+    step_row(c, u, t, HERTZ, "Refresh rate", value, target == SLOWER,
+             target == FASTER, next_rate(server, false) == panel->hz,
+             next_rate(server, true) == panel->hz);
   } else {
     const int percent = server->menu.brightness;
     char value[16];
     snprintf(value, sizeof(value), percent > 0 ? "%d%%" : "-", percent);
-    glyph(c, SUN, 12 * u, (t + 14) * u, 20 * u, draw_colour(LABEL, 1), sheet);
-    text_from(c, u, 44, t + 24, 14, 130, draw_colour(INK, 1), "Brightness");
-    key(c, u, MENU_DIMMER_X, t + 24, 28, MINUS, 14, target == DIMMER,
-        percent <= MENU_BRIGHTNESS_LEAST);
-    draw_text(c, 238 * u, (t + 24) * u, 14 * u, 40 * u, draw_colour(INK, 1),
-              value);
-    key(c, u, MENU_BRIGHTER_X, t + 24, 28, PLUS, 14, target == BRIGHTER,
-        percent <= 0 || percent >= 100);
+    step_row(c, u, t, SUN, "Brightness", value, target == DIMMER,
+             target == BRIGHTER, percent <= MENU_BRIGHTNESS_LEAST,
+             percent <= 0 || percent >= 100);
   }
 }
 
@@ -515,6 +555,7 @@ static void row_again(const struct server *server, double u, int target,
                     : target == TAP_RETURN                   ? MENU_TAP_RETURN
                     : target == AUTO                         ? MENU_AUTO
                     : target >= TURNS && target < SCROLL     ? MENU_TURNS
+                    : target == SLOWER || target == FASTER   ? MENU_REFRESH
                     : target == DIMMER || target == BRIGHTER ? MENU_BRIGHTNESS
                                                              : -1;
   int rows[MENU_ROWS], row = 0;
@@ -596,6 +637,7 @@ static bool more_again(struct server *server, double u, int w, int h,
       was->tab != now->tab || was->osk != now->osk ||
       was->camera != now->camera || was->under != now->under ||
       was->brightness != now->brightness || was->barred != now->barred ||
+      was->rate_count != now->rate_count || was->hz != now->hz ||
       was->plugged != now->plugged || was->on != now->on ||
       was->tap_return != now->tap_return || was->follow != now->follow ||
       !canvas_size(&server->menu.frame, w, h))
@@ -625,6 +667,8 @@ static void draw_card(struct server *server) {
                             .brightness = server->menu.brightness,
                             .barred = server->menu.barred,
                             .follow = server->menu.follow,
+                            .rate_count = server->menu.rate_count,
+                            .hz = panel->hz,
                             .tap_return = server->menu.tap_return,
                             .plugged = server->menu.plugged,
                             .on = server->menu.on};
@@ -843,6 +887,16 @@ void server_auto(struct server *server, bool on) {
     menu_draw(server);
 }
 
+void server_rates(struct server *server, const int *rates, int count) {
+  if (count < 0 || count > RATES_MOST)
+    return;
+  for (int i = 0; i < count; i++)
+    server->menu.rates[i] = rates[i];
+  server->menu.rate_count = count;
+  if (server->menu.open)
+    menu_draw(server);
+}
+
 void server_tap_return(struct server *server, bool on) {
   server->menu.tap_return = on;
   if (server->menu.open)
@@ -918,6 +972,11 @@ static int card_target(const struct server *server, double x, double y) {
         if (fabs(x - MENU_TURN_X(i)) <= 22 &&
             (server->menu.barred ^ 1 << i) != TURNS_ALL)
           return TURNS + i;
+    if (row == MENU_REFRESH)
+      for (int up = 0; up < 2; up++)
+        if (fabs(x - (up ? MENU_BRIGHTER_X : MENU_DIMMER_X)) <= 22 &&
+            next_rate(server, up) != server->panel->hz)
+          return up ? FASTER : SLOWER;
     if (row == MENU_BRIGHTNESS && fabs(x - MENU_DIMMER_X) <= 22 &&
         percent > MENU_BRIGHTNESS_LEAST)
       return DIMMER;
@@ -1005,6 +1064,10 @@ static void act(void *data) {
     const int now = server->menu.brightness;
     ask(server, CONTROL_BRIGHTNESS,
         action == DIMMER ? dimmer(now) : brighter(now));
+  } else if (action == SLOWER || action == FASTER) {
+    const int next = next_rate(server, action == FASTER);
+    if (next != panel->hz)
+      ask(server, CONTROL_REFRESH, next);
   } else if (action == KEYBOARD_ROW) { /* then it is typed on: the card goes */
     server->menu.open = false;
     osk_show(server, !server->osk.shown);

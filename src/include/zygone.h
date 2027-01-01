@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <sys/types.h>
 
-#define ZG_VERSION "1.6.0"
+#define ZG_VERSION "2.0.0"
 #define ZG_DIR "/data/local/zygone"
 
 /* The terminal's colours, as Droidspaces has them */
@@ -203,6 +203,7 @@ int session_mouse(int percent);  /* keeps it, and tells the running one */
 int session_touchpad(bool on);   /* the same */
 int session_rotate(int degrees); /* the same: 0, 90, 180 or 270 */
 int session_scale(int percent);  /* the same */
+int session_refresh(int hz);     /* the same, for takeovers */
 /* The same: a bit for each one left out, as in CONTROL_TURNS. */
 int session_orientations(int barred);
 int session_auto_rotate(bool on);

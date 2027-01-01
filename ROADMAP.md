@@ -72,6 +72,9 @@ it on the panel**.
       handle on the screen's edge. Both on the S10 with Plasma.
 - [x] Rotation, by Zygone: the desktop sees a screen that is already turned (`zygone rotate`). XFCE on the
       S10, live and at the start, touch at each turn. A GPU's picture and the cursor turned: not seen yet.
+- [x] Auto-rotate, by Zygone, without Android turning under it: on the S10, and on the A16 in a takeover
+- [x] The refresh rate of a takeover, held and picked by hand (`zygone refresh`, the menu): 60 and 90 Hz on the A16, 144
+      on its owner's OnePlus Pad 2 Pro, above Android's own limit of 120 (1 January 2027)
 - [x] Scales that are not whole numbers, by Zygone (`zygone scale`): XFCE on the S10 at 75, 100 and 150,
       taps included
 - [x] A zoomed desktop is sharp, if it listens to `wp_fractional_scale_v1`: Plasma 6.8.4 on the S10 and the A16 at
@@ -113,8 +116,7 @@ it on the panel**.
 
 ## Later
 
-A microphone for the guest, off by default. Droidspaces ships the binary and shows a button. The screen turning by
-itself, from the phone's sensors.
+A microphone for the guest, off by default. Droidspaces ships the binary and shows a button.
 
 - **Back to the guest in one tap.** Without a takeover, Back to Android hides the guest and `zygone show` brings it
   back (done, 19 December). From Android itself a small app does it, with its icon and a Quick Settings tile (done,

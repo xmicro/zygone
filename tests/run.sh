@@ -31,6 +31,7 @@ frames() { # LEAST MOST: how many the panel got in all
 check "the GPU's clock is held up and given back as it was" "$BIN/floor"
 check "a larger picture keeps nothing old at the edges of what is drawn" "$BIN/render"
 check "one guest owns the screen: its namespace, not another's, and Zygone's own anywhere" "$BIN/owner"
+check "a takeover gives a container the screen with --zygone, or a bind where that cannot work" "$BIN/container"
 check "the daemon, in a folder of its own, with screen processes and guests that misbehave" "$BIN/daemon" "$T/daemon"
 check "a monitor's size, rate and place as Android 10, 15 and 17 write them, and what it is given back" "$BIN/monitor" "$T/monitor"
 check "the phone's buttons, and a headset's that is pulled out" "$BIN/keys"

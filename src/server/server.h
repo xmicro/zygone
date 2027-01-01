@@ -23,8 +23,8 @@ struct server_events {
    * Often, every frame. May be NULL. */
   void (*active)(void *data, bool touch);
   /* The guest asked for a setting through its control pipe, or the menu did.
-   * kind is CONTROL_MOUSE, _TOUCHPAD, _TURN, _ZOOM, _BUTTON, _CUTOUT or
-   * _BRIGHTNESS, and value is in its range already. May be NULL. */
+   * kind is CONTROL_MOUSE, _TOUCHPAD, _TURN, _ZOOM, _BUTTON, _CUTOUT,
+   * _REFRESH or _BRIGHTNESS, and value is in its range already. May be NULL. */
   void (*setting)(void *data, int kind, int value);
   /* "Back to Android" in the menu. May be NULL. */
   void (*leave)(void *data);
@@ -77,6 +77,10 @@ void server_monitor(struct server *server, bool plugged, bool on);
 void server_turns(struct server *server, int barred);
 /* Whether auto-rotate is on, for the menu's switch. */
 void server_auto(struct server *server, bool on);
+/* The rates the panel can be held at, in Hz, at most RATES_MOST. The menu has
+ * them from two on. */
+#define RATES_MOST 16
+void server_rates(struct server *server, const int *rates, int count);
 /* Whether a finger's tap on the menu's handle goes back to Android. */
 void server_tap_return(struct server *server, bool on);
 /* Android's UI is gone until the server ends: leaving ends the desktop too. */

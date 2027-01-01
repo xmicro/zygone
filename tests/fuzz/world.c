@@ -306,6 +306,13 @@ void world_ask(int what, int value) {
   case CONTROL_TURNS:
     server_turns(server, value);
     break;
+  case CONTROL_REFRESH:
+    if (value >= REFRESH_LEAST && value <= REFRESH_MOST) {
+      server_rates(server, (const int[]){60, 90, 120}, value % 4);
+      panel->hz = value;
+      server_resized(server);
+    }
+    break;
   case CONTROL_ZOOM:
     if (value >= ZOOM_LEAST && value <= ZOOM_MOST && value != panel->zoom)
       view(panel->turn, value);

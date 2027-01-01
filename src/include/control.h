@@ -41,12 +41,17 @@ enum screen_type {
 #define ZOOM_LEAST 50
 #define ZOOM_MOST 300
 
+/* What zygone refresh takes, in Hz. A panel that is silent for 100 ms counts as
+ * off, so not as slow as that. */
+#define REFRESH_LEAST 20
+#define REFRESH_MOST 1000
+
 struct screen_message {
   int32_t type;
   int32_t pid;     /* GPU */
   int32_t setting; /* SETTING: CONTROL_MOUSE, _TOUCHPAD, _TURN, _ZOOM,
-                      _BUTTON, _CUTOUT, _TURNS, _TAP_RETURN or _AUTO, from the
-                      control pipe or the menu */
+                      _BUTTON, _CUTOUT, _TURNS, _AUTO, _REFRESH or _TAP_RETURN,
+                      from the control pipe or the menu */
   int32_t value;   /* SETTING: in that one's own field's range. TILT: as TURN */
 };
 
@@ -76,6 +81,7 @@ enum control_type {
   CONTROL_AUTO,       /* the picture turns with the phone, or not */
   CONTROL_POWER,      /* the power key, with Android's UI up: the phone goes to
                          sleep, or wakes */
+  CONTROL_REFRESH,    /* the rate a takeover holds the panel at */
   CONTROL_TAP_RETURN, /* a finger tap on the bar returns to Android */
   CONTROL_TAKEOVER,   /* Android's UI is gone for the rest of this visit */
 };
@@ -97,7 +103,8 @@ struct pen {
 
 struct control_message {
   int32_t type;
-  /* SHOW: the screen. WAKE has its hz too, which a takeover holds */
+  /* SHOW: the screen. WAKE has its hz too, which a takeover holds unless
+   * refresh is another one that the panel has */
   int32_t width, height, hz, width_mm, height_mm, top;
   int64_t monitor;   /* SHOW: its id, or 0 for the phone's own. MONITOR: one
                       * that is plugged in, or 0 */
@@ -119,6 +126,8 @@ struct control_message {
   int32_t barred;   /* TURNS: a bit for each one left out, 1 for 0, 2 for 90, 4
                        for 180, 8 for 270. Never all: below TURNS_ALL */
   int32_t follow;   /* AUTO: 1 or 0 */
+  int32_t refresh;  /* REFRESH, SHOW, WAKE: the one that was picked, in Hz, or 0
+                     */
   int32_t
       button; /* BUTTON: how far down, 0 to 999, and 1000 more on the right */
   int32_t tap_return; /* TAP_RETURN: 1 or 0 */

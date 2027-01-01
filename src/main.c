@@ -34,8 +34,7 @@ static void usage(FILE *to) {
       "  takeover                  Stop Android's UI and show the desktop. -n "
       "NAME:\n"
       "                            that container starts, or restarts, with "
-      "the folder\n"
-      "                            bound in\n"
+      "the screen\n"
       "  clawd [SECONDS]           Show Clawd, the test program, 30 seconds "
       "at first\n"
       "  show [phone|monitor]      Show the desktop again after Back to "
@@ -64,16 +63,20 @@ static void usage(FILE *to) {
       "                            90,270 leaves out 0 and 180\n"
       "  scale PERCENT             Show the picture larger, 50 to 300, 100 at "
       "first. Below\n"
-      "                            100, smaller and sharper\n\n" C_BOLD
-      "Options:" C_RESET "\n"
+      "                            100, smaller and sharper\n"
+      "  refresh HZ                The rate a takeover holds the panel at: one "
+      "that it\n"
+      "                            has, the fastest that Android uses at "
+      "first\n\n" C_BOLD "Options:" C_RESET "\n"
       "  -n, --name=NAME           takeover: the Droidspaces container to "
       "start\n"
       "  -f, --foreground          daemon: stay in the foreground\n"
       "  -h, --help                Show this help\n\n"
-      "A container sees the screen when " HOST_DIR " is bound to\n" GUEST_DIR
-      " in it: a bind mount in its Droidspaces settings. Its desktop\n"
-      "connects to " GUEST_SOCKET
-      ". One container's desktop is shown at a time.\n"
+      "A container sees the screen when Zygone display is on in its "
+      "Droidspaces\n"
+      "settings, or when " HOST_DIR " is bound to " GUEST_DIR "\n"
+      "in it. Its desktop connects to " GUEST_SOCKET ".\n"
+      "One container's desktop is shown at a time.\n"
       "Back to Android in the menu, or Volume Down held for 5 seconds, ends a "
       "takeover;\nwithout one, Android shows again and the desktop waits for "
       "'zygone show'.\nSettings are kept, and a running zygone changes at "
@@ -119,9 +122,9 @@ int main(int argc, char **argv) {
   unsetenv("LD_LIBRARY_PATH");
   static const char optstring[] = "n:fh";
   static const char *const commands[] = {
-      "check",  "daemon",       "takeover",    "clawd", "show",
-      "stop",   "status",       "help",        "mouse", "touchpad",
-      "rotate", "orientations", "auto-rotate", "scale", NULL};
+      "check",       "daemon", "takeover", "clawd",    "show",   "stop",
+      "status",      "help",   "mouse",    "touchpad", "rotate", "orientations",
+      "auto-rotate", "scale",  "refresh",  NULL};
   int option;
   opterr = 0; /* the mistakes are told below, as Droidspaces tells them */
   while ((option = getopt_long(argc, argv, optstring, options, NULL)) != -1) {
@@ -150,9 +153,12 @@ int main(int argc, char **argv) {
              rotate = !strcmp(command, "rotate"),
              orientations = !strcmp(command, "orientations"),
              follow = !strcmp(command, "auto-rotate"),
-             scale = !strcmp(command, "scale"), show = !strcmp(command, "show");
-  if (optind < argc || (extra && !clawd && !mouse && !touchpad && !rotate &&
-                        !orientations && !follow && !scale && !show)) {
+             scale = !strcmp(command, "scale"),
+             refresh = !strcmp(command, "refresh"),
+             show = !strcmp(command, "show");
+  if (optind < argc ||
+      (extra && !clawd && !mouse && !touchpad && !rotate && !orientations &&
+       !follow && !scale && !refresh && !show)) {
     cli_error("Too many arguments for '%s'. Run 'zygone help' for usage.",
               command);
     return 2;
@@ -200,6 +206,12 @@ int main(int argc, char **argv) {
     cli_error("scale needs a percent, from %d to %d", ZOOM_LEAST, ZOOM_MOST);
     return 2;
   }
+  if (refresh &&
+      !(extra && atoi(extra) >= REFRESH_LEAST && atoi(extra) <= REFRESH_MOST)) {
+    cli_error("refresh needs a rate in Hz, from %d to %d", REFRESH_LEAST,
+              REFRESH_MOST);
+    return 2;
+  }
   if (show && extra && strcmp(extra, "phone") != 0 &&
       strcmp(extra, "monitor") != 0) {
     cli_error("show takes phone or monitor, or nothing");
@@ -243,6 +255,8 @@ int main(int argc, char **argv) {
     return session_orientations(barred);
   if (scale)
     return session_scale(atoi(extra));
+  if (refresh)
+    return session_refresh(atoi(extra));
   if (!strcmp(command, "daemon"))
     return session_daemon(foreground);
   /* takeover and clawd draw now: what they cannot do without is tested */

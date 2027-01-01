@@ -292,6 +292,15 @@ public final class Screen {
         }
     }
 
+    /** Called by serve() in a takeover: the rates to pick one from, and the one that was picked. */
+    private static int[] rates() {
+        return Power.rates();
+    }
+
+    private static void refresh(int hz) {
+        Power.pinRefreshRate(hz);
+    }
+
     private static PowerManager manager() {
         return (PowerManager) context.getSystemService(Context.POWER_SERVICE);
     }

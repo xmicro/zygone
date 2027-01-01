@@ -8,7 +8,7 @@ From a rooted phone to a Linux desktop on its own screen. Every command is in th
 - **A rooted Android phone,** Android 10 or newer, with a touchscreen and a Volume Down key.
   `/data/local/zygone/bin/zygone check` tests all of that. The phones it ran on so far are in
   [Devices](DEVICES.md).
-- **A [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) container that boots systemd,** with a
+- **A [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) container that boots systemd or OpenRC,** with a
   desktop that speaks Wayland, or an X11 desktop together with Xwayland.
 
 A few parts need more, and without them Zygone goes on without that part:
@@ -17,6 +17,7 @@ A few parts need more, and without them Zygone goes on without that part:
 |---|---|---|
 | The menu's brightness while Android's UI is on | Android 12 | The row reads "-". During a takeover it works from Android 10 |
 | Each picture waits until the screen took the one before | Android 12 | A desktop faster than the screen draws pictures that are never shown |
+| The refresh rate that a [takeover](TAKEOVER.md#the-refresh-rate) holds | Android 12 | The phone keeps to its own rate there |
 | Android's touch boost, a faster CPU under a finger | Android 11, and a phone maker that ships the newer power service | No boost |
 | The volume keys on the desktop's own volume, and Power for the desktop, without a takeover | `/dev/uinput` and a Linux kernel 4.5 or newer | The keys stay Android's: the two volumes stack, and Power locks only Android |
 | The GPU held fast while the desktop is in use | A MediaTek, Snapdragon or Exynos GPU: Zygone's `check` command names it | The GPU's own pace. On a Mali-G57 a dragged window went 52 frames a second against 85: see [Devices](DEVICES.md#dragging-a-window) |

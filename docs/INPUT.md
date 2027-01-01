@@ -19,7 +19,7 @@ moves in [touchpad mode](#the-touchscreen-as-a-touchpad) passes behind them, and
 | Zoom | Shows it 25 percent smaller or larger, from 50 to 300 |
 | Touch | Touchscreen or touchpad |
 | Speed | The [mouse's speed](#the-mouses-speed), a fifth slower or a quarter faster |
-| More | Android, Monitor, Keyboard, Use the camera area, Auto-rotate, Orientation, Tap to return, Brightness |
+| More | Android, Monitor, Keyboard, Use the camera area, Auto-rotate, Orientation, Refresh rate, Tap to return, Brightness |
 
 - **Android** goes back to Android, as Volume Down held for 5 seconds does. Zygone's
   [companion app](INSTALL.md#the-app) brings the desktop back.
@@ -32,6 +32,8 @@ moves in [touchpad mode](#the-touchscreen-as-a-touchpad) passes behind them, and
 - **Orientation** has the four that the Rotate tab's arrows and auto-rotate go through. Tap one to leave it out, or
   back in. The last one stays on. The desktop on a monitor goes to all four and does not turn with the phone, so
   these two rows are not there.
+- **Refresh rate** steps through the rates the panel has. Only in a [takeover](TAKEOVER.md#the-refresh-rate), on
+  Android 12 and later, and not on a panel with one rate.
 - **Tap to return to Android** makes one tap on the bar go back to Android. Off by default. A swipe in from the bar,
   slow or fast, still opens the menu, and so does a mouse's click or a pen's tap. During a [takeover](TAKEOVER.md),
   where leaving ends the desktop, the tap opens this list instead, with Return at its top. The desktop on a monitor

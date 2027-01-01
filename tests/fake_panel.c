@@ -157,6 +157,10 @@ static void setting(void *data, int kind, int value) {
     server_turns(server, value);
   if (kind == CONTROL_ZOOM)
     view(panel, panel->turn, value);
+  if (kind == CONTROL_REFRESH) {
+    panel->hz = value;
+    server_resized(server);
+  }
   if (kind == CONTROL_BUTTON)
     server_menu_place(server, value);
   if (kind == CONTROL_BRIGHTNESS) { /* the panel's own, which zygone sets */

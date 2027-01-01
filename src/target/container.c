@@ -1,7 +1,7 @@
 /* Copyright (C) 2026 ravindu644 <droidcasts@protonmail.com>
  * SPDX-License-Identifier: GPL-3.0-or-later */
 /* The Droidspaces containers a takeover boots. Zygone never enters one: a
- * container gets Zygone's folder with a bind mount, which Droidspaces makes. */
+ * container gets Zygone's folder from Droidspaces, which binds it. */
 #include "zygone.h"
 
 #include "guest_files.h"
@@ -26,13 +26,14 @@ pid_t container_pid(const char *name) {
   return status == 0 && atoi(out) > 0 ? atoi(out) : -1;
 }
 
-bool container_known(const char *name) {
+/* Whether the container's settings have this line, or -1 without any. */
+static int has_setting(const char *name, const char *wanted) {
   char path[256], line[256];
   const int size =
       snprintf(path, sizeof(path), CONTAINERS "/%s/container.config", name);
   if (size < 0 || size >= (int)sizeof(path) || strchr(name, '/')) {
     fprintf(stderr, "'%s' is not a container's name\n", name);
-    return false;
+    return -1;
   }
   for (char *c = path + sizeof(CONTAINERS); *c && *c != '/'; c++)
     if (*c == ' ')
@@ -40,25 +41,42 @@ bool container_known(const char *name) {
   FILE *config = fopen(path, "re");
   if (!config) {
     perror(path);
-    return false;
+    return -1;
   }
-  bool host = false;
+  bool found = false;
   while (fgets(line, sizeof(line), config))
-    host |= !strcmp(line, "net_mode=host\n");
+    found |= !strcmp(line, wanted);
   fclose(config);
-  if (!host)
+  return found;
+}
+
+bool container_known(const char *name) {
+  const int host = has_setting(name, "net_mode=host\n");
+  if (host == 0)
     fprintf(stderr,
             "warning: '%s' has no host networking. Nothing joins a "
             "network for it while Android is gone.\n",
             name);
-  return true;
+  return host >= 0;
 }
 
-/* Droidspaces keeps the bind in the container's settings, once however often it
- * is asked, so a later start without Zygone has it too. */
+/* With --zygone, the app's Zygone display, which Droidspaces keeps on. Else a
+ * bind, which it keeps too, in the container's list: before 8.0.0 there is no
+ * such option, and with Anland's on as well it starts neither display. Asked of
+ * its help, as Droidspaces 6 takes any option without a word. */
 bool container_start(const char *name) {
-  if (RUN(NULL, 0, "timeout", "-k", "5", "40", DROIDSPACES, "-n", name, "-B",
-          HOST_DIR ":" GUEST_DIR, "start") == 0)
+  const bool anland = has_setting(name, "enable_anland=1\n") > 0;
+  const bool display =
+      !anland && RUN(NULL, 0, "timeout", "-k", "2", "10", "sh", "-c",
+                     DROIDSPACES " help | grep -q -e --zygone") == 0;
+  if (!display)
+    printf("'%s' gets the screen with a bind mount: %s\n", name,
+           anland ? "its Anland display is on"
+                  : "this Droidspaces has no --zygone");
+  if ((display ? RUN(NULL, 0, "timeout", "-k", "5", "40", DROIDSPACES, "-n",
+                     name, "--zygone", "start")
+               : RUN(NULL, 0, "timeout", "-k", "5", "40", DROIDSPACES, "-n",
+                     name, "-B", HOST_DIR ":" GUEST_DIR, "start")) == 0)
     return true;
   fprintf(stderr, "the container '%s' did not start\n", name);
   return false;

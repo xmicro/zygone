@@ -57,7 +57,8 @@ static inline double menu_tab_x(int tab) { return 12 + tab * 63; }
 #define MENU_KEY_RIGHT 272
 #define MENU_KEY_D 64
 /* More's list: rows of 48 in a window of 308 by 144. In a row, from its top
- * left: the brightness keys' middles, 28 across, each taking 44 by 48. */
+ * left: the brightness and refresh rate keys' middles, 28 across, each taking
+ * 44 by 48. */
 #define MENU_LIST_X 12
 #define MENU_LIST_Y 76
 #define MENU_LIST_W 308
@@ -76,6 +77,7 @@ enum menu_row {
   MENU_CAMERA,
   MENU_AUTO,
   MENU_TURNS, /* the orientations */
+  MENU_REFRESH,
   MENU_TAP_RETURN,
   MENU_BRIGHTNESS,
   MENU_ROWS

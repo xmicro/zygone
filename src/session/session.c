@@ -42,6 +42,7 @@
 #define TAP_RETURN ZG_DIR "/tap-return"
 #define BUTTON ZG_DIR "/button"   /* where the menu's button was put */
 #define CUTOUT ZG_DIR "/cutout"   /* 1: the picture goes under the camera */
+#define REFRESH ZG_DIR "/refresh" /* the rate picked for takeovers, in Hz */
 #define REQUEST ZG_DIR "/request" /* what `zygone takeover` asks the daemon */
 #define ANSWER ZG_DIR "/answer"   /* and what the daemon answered */
 #define SHOWN "shown"             /* its yes to `zygone show` */
@@ -132,7 +133,10 @@ static bool keep_setting(int kind, int value) {
       : kind == CONTROL_BUTTON && value >= 0 && value < 2000     ? BUTTON
       : kind == CONTROL_TAP_RETURN && (value == 0 || value == 1) ? TAP_RETURN
       : kind == CONTROL_CUTOUT && (value == 0 || value == 1)     ? CUTOUT
-                                                                 : NULL;
+      : kind == CONTROL_REFRESH && value >= REFRESH_LEAST &&
+              value <= REFRESH_MOST
+          ? REFRESH
+          : NULL;
   return path && keep_number(path, value);
 }
 
@@ -201,10 +205,10 @@ static void volume(int screen_fd, int louder) {
 }
 
 static void power(int screen_fd, bool on, int backlight, int hz) {
-  const struct control_message message = {.type =
-                                              on ? CONTROL_WAKE : CONTROL_SLEEP,
-                                          .backlight = backlight,
-                                          .hz = hz};
+  struct control_message message = {.type = on ? CONTROL_WAKE : CONTROL_SLEEP,
+                                    .backlight = backlight,
+                                    .hz = hz};
+  kept(REFRESH, &message.refresh);
   send_fd(screen_fd, &message, sizeof(message), -1);
 }
 
@@ -223,8 +227,8 @@ static void power_key(int screen_fd) {
   send_fd(screen_fd, &message, sizeof(message), -1);
 }
 
-/* What `zygone mouse`, `touchpad`, `rotate`, `auto-rotate`, `orientations` and
- * `scale` kept. */
+/* What `zygone mouse`, `touchpad`, `rotate`, `auto-rotate`, `orientations`,
+ * `scale` and `refresh` kept. */
 static void send_mouse(int screen_fd) {
   struct control_message speed = {.type = CONTROL_MOUSE},
                          pad = {.type = CONTROL_TOUCHPAD},
@@ -234,7 +238,8 @@ static void send_mouse(int screen_fd) {
                          zoom = {.type = CONTROL_ZOOM},
                          button = {.type = CONTROL_BUTTON},
                          tap = {.type = CONTROL_TAP_RETURN},
-                         cutout = {.type = CONTROL_CUTOUT};
+                         cutout = {.type = CONTROL_CUTOUT},
+                         refresh = {.type = CONTROL_REFRESH};
   if (kept(MOUSE, &speed.speed))
     send_fd(screen_fd, &speed, sizeof(speed), -1);
   if (kept(TOUCHPAD, &pad.touchpad))
@@ -254,6 +259,8 @@ static void send_mouse(int screen_fd) {
     send_fd(screen_fd, &button, sizeof(button), -1);
   if (kept(CUTOUT, &cutout.cutout))
     send_fd(screen_fd, &cutout, sizeof(cutout), -1);
+  if (kept(REFRESH, &refresh.refresh))
+    send_fd(screen_fd, &refresh, sizeof(refresh), -1);
 }
 
 /* Only the one that was asked for. A tap of four fingers makes the touchscreen
@@ -268,7 +275,8 @@ static void send_setting(int screen_fd, int kind, int value) {
                                           .zoom = value,
                                           .button = value,
                                           .tap_return = value,
-                                          .cutout = value};
+                                          .cutout = value,
+                                          .refresh = value};
   send_fd(screen_fd, &message, sizeof(message), -1);
 }
 
@@ -362,6 +370,7 @@ static struct control_message show_on(const struct screen_info *screen,
   kept(TURN, &show.turn);
   kept(ZOOM, &show.zoom);
   kept(CUTOUT, &show.cutout);
+  kept(REFRESH, &show.refresh);
   return show;
 }
 
@@ -1586,6 +1595,14 @@ int session_scale(int percent) {
   const pid_t pid = keep(ZOOM, percent);
   if (pid >= 0)
     printf("scale: %d%%%s\n", percent, pid ? "" : ", from the next start on");
+  return pid < 0;
+}
+
+int session_refresh(int hz) {
+  const pid_t pid = keep(REFRESH, hz);
+  if (pid >= 0)
+    printf("refresh: %d Hz in a takeover, if the panel has it%s\n", hz,
+           pid ? "" : ", from the next start on");
   return pid < 0;
 }
 

@@ -8,6 +8,7 @@ import android.view.SurfaceControl;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
 
 /**
  * Tells the power HAL that a finger is on the panel, as Android does for its own touches
@@ -88,12 +89,14 @@ final class Power {
      * SurfaceFlinger keeps the limits of the system_server that is gone. A OnePlus Pad 2 Pro stayed at 50 Hz of its
      * 120 so. This allows it one rate, hz, with the call system_server sets its own limits with, and the next
      * system_server sets them anew. A panel without hz gets the next faster one, or its fastest.
+     * Another rate that is asked for meanwhile ends the work on this one.
      * shortcut: Android 12 and later, 11 has other names for all of this; add them when an 11 is seen to be slow.
      */
     static void pinRefreshRate(int hz) {
         int mine = ++pins;
         Thread pin = new Thread(() -> { // it waits for the panel, and the guest does not
             synchronized (PINNING) {
+                PINNING.notifyAll();
                 pin(hz, mine);
             }
         }, "refresh rate");
@@ -106,20 +109,50 @@ final class Power {
         pins++;
     }
 
+    /** The rates pinRefreshRate() can hold this panel at, in whole Hz from the slowest up. None before Android 12. */
+    static int[] rates() {
+        try {
+            Object info = displayInfo();
+            TreeSet<Integer> rates = new TreeSet<>();
+            for (Object mode : modes(info, activeMode(info)))
+                if (rate(mode) > 19.5f) // REFRESH_LEAST: some panels idle at 1
+                    rates.add(Math.round(rate(mode)));
+            System.err.println("the panel can refresh at " + rates + " Hz");
+            return rates.stream().mapToInt(Integer::intValue).toArray();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            System.err.println("no choice of refresh rates: " + e);
+            return new int[0];
+        }
+    }
+
+    /** Those the panel goes to without a blink: of the size and the group of the one it is in. */
+    private static List<Object> modes(Object info, Object now) throws ReflectiveOperationException {
+        List<Object> modes = new ArrayList<>();
+        for (Object mode : (Object[]) field(info, "supportedDisplayModes"))
+            if (field(mode, "width").equals(field(now, "width")) && field(mode, "height").equals(field(now, "height"))
+                    && field(mode, "group").equals(field(now, "group")))
+                modes.add(mode);
+        return modes;
+    }
+
+    /** Not a sleep: another rate takes over at once. False then. */
+    private static boolean waited(long ms, int mine) throws InterruptedException {
+        long end = System.nanoTime() / 1000000 + ms;
+        for (long left = ms; left > 0 && mine == pins; left = end - System.nanoTime() / 1000000)
+            PINNING.wait(left); // one that came too late to be held wakes us too
+        return mine == pins;
+    }
+
     private static void pin(int hz, int mine) {
+        if (mine != pins) // a guest may ask for twenty a second
+            return;
         try {
             Object info = displayInfo(), now = activeMode(info), best = null;
-            List<Object> modes = new ArrayList<>();
-            for (Object mode : (Object[]) field(info, "supportedDisplayModes")) {
-                if (!field(mode, "width").equals(field(now, "width"))
-                        || !field(mode, "height").equals(field(now, "height"))
-                        || !field(mode, "group").equals(field(now, "group"))) // another one blanks the panel
-                    continue;
-                modes.add(mode);
+            List<Object> modes = modes(info, now);
+            for (Object mode : modes)
                 if (best == null || (rate(best) < hz - 0.5f ? rate(mode) > rate(best)
                         : rate(mode) > hz - 0.5f && rate(mode) < rate(best)))
                     best = mode;
-            }
             // Android may let apps draw at a part of the panel's rate only, 60 on one that has just 120.
             float drawn = rate(best), times = drawn / hz;
             if (times > 1.5f && Math.abs(times - Math.round(times)) < NEAR)
@@ -128,13 +161,16 @@ final class Power {
             Object limits = SurfaceControl.class.getMethod("getDesiredDisplayModeSpecs", IBinder.class)
                     .invoke(null, display);
             String before = limits.toString();
+            // Limits it has already change nothing: a OnePlus Pad 2 Pro ran at 50 Hz under 120 to 120. So first those of
+            // the mode it is in, which makes the next ones new.
+            if (now != best)
+                allowOnly(display, limits, now, rate(now));
             System.err.println("refresh rate " + (allowOnly(display, limits, best, drawn) ? "held at " : "refused at ")
                     + drawn + " Hz, it was " + rate(now) + " with " + before);
             // Its word for it is no proof: right after the panel was turned off and on, a Galaxy A16 said 90 Hz and
-            // went on at 60. Limits it has already change nothing, so the step to the real rate comes first.
+            // went on at 60. So the real rate is measured, and stepped to first.
             for (int tries = 0; tries <= TRIES; tries++) {
-                Thread.sleep(1000);
-                if (mine != pins)
+                if (!waited(1000, mine))
                     return;
                 float pace = pace();
                 System.err.println(pace == 0 ? "the panel's refresh came late"
@@ -148,8 +184,7 @@ final class Power {
                     if (Math.abs(rate(mode) - pace) < Math.abs(rate(real) - pace))
                         real = mode;
                 allowOnly(display, limits, real, rate(real));
-                Thread.sleep(500); // or it never leaves the one it believes it has
-                if (mine != pins)
+                if (!waited(500, mine)) // or it never leaves the one it believes it has
                     return;
                 allowOnly(display, limits, best, drawn);
             }

@@ -90,6 +90,8 @@ static void setting(void *data, int kind, int value) {
     server_auto(&server, value);
   else if (kind == CONTROL_TURN)
     server.panel->turn = value;
+  else if (kind == CONTROL_REFRESH)
+    server.panel->hz = value;
   menu_draw(&server);
 }
 
@@ -131,6 +133,7 @@ static bool fresh(int width, int height, int step, const char *what) {
 static bool touches(int width, int height, int steps) {
   struct panel panel = {.width = width,
                         .height = height,
+                        .hz = 90,
                         .zoom = 100,
                         .density = 100,
                         .camera = 80,
@@ -140,6 +143,7 @@ static bool touches(int width, int height, int steps) {
                         .button = button};
   server = (struct server){.panel = &panel, .shown = true};
   server.menu.brightness = 50;
+  server_rates(&server, (const int[]){60, 90, 120}, 3);
   server.menu.placed = server.menu.left = true; /* and at the top: place 0 */
   server.pointer.speed = 1;
   server.events.setting = setting;
@@ -207,7 +211,9 @@ static void tap(int tab, double x, double y) {
   double bx, by, cx, cy;
   server.menu.open = true;
   server.menu.tab = tab;
-  server.menu.scroll = 2 * MENU_ROW_H; /* the third to the fifth row show */
+  /* The third to the fifth row show. A list with the refresh rate's: that one
+   * is the third. */
+  server.menu.scroll = (server.menu.rate_count ? 3 : 2) * MENU_ROW_H;
   menu_button_at(server.panel->width, server.panel->height, 0, 0, 0, &bx, &by);
   menu_card_at(server.panel->width, server.panel->height, bx, by, &cx, &cy);
   menu_wants(&server, cx + x * u, cy + y * u);
@@ -263,6 +269,45 @@ static bool orientations(void) {
   SWITCH(0);
   ok = turned("0 on again", 90, 12) && ok;
 #undef SWITCH
+  menu_destroy(&server);
+  free(card.pixels);
+  free(keys.pixels);
+  card = keys = (struct canvas){0};
+  return ok;
+}
+
+/* The refresh rate's keys go to the next rate the panel has, whatever it is at,
+ * and with one rate there is no row. */
+static bool rates(void) {
+  static const struct {
+    int count, from;
+    double x;
+    int to;
+  } taps[] = {{3, 60, MENU_BRIGHTER_X, 120},  {3, 120, MENU_BRIGHTER_X, 144},
+              {3, 144, MENU_BRIGHTER_X, 144}, {3, 144, MENU_DIMMER_X, 120},
+              {3, 60, MENU_DIMMER_X, 60},     {3, 90, MENU_BRIGHTER_X, 120},
+              {3, 90, MENU_DIMMER_X, 60},     {1, 60, MENU_BRIGHTER_X, 60}};
+  struct panel panel = {.width = 720,
+                        .height = 1600,
+                        .zoom = 100,
+                        .density = 100,
+                        .menu = menu,
+                        .keyboard = keyboard,
+                        .button = button};
+  server = (struct server){.panel = &panel, .shown = true};
+  server.menu.placed = server.menu.left = true;
+  server.events.setting = setting;
+  bool ok = true;
+  for (size_t i = 0; i < sizeof(taps) / sizeof(taps[0]); i++) {
+    server_rates(&server, (const int[]){60, 120, 144}, taps[i].count);
+    panel.hz = taps[i].from;
+    tap(MENU_MORE, MENU_LIST_X + taps[i].x, MENU_LIST_Y + 2.5 * MENU_ROW_H);
+    if (panel.hz != taps[i].to) {
+      printf("%d rates, at %d: to %d, not %d\n", taps[i].count, taps[i].from,
+             panel.hz, taps[i].to);
+      ok = false;
+    }
+  }
   menu_destroy(&server);
   free(card.pixels);
   free(keys.pixels);
@@ -340,7 +385,7 @@ static bool handle(bool left) {
 int main(void) {
   srand(1);
   /* The second has rows of More that are no whole number of pixels. */
-  return handle(false) && handle(true) && orientations() &&
+  return handle(false) && handle(true) && orientations() && rates() &&
                  touches(720, 1600, 500) && touches(720, 1520, 500)
              ? 0
              : 1;

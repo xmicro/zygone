@@ -28,7 +28,8 @@ static bool read_slowly(const char *line, size_t length, int *kind,
   } numbers[] = {{"mouse", CONTROL_MOUSE, MOUSE_LEAST, MOUSE_MOST, 1},
                  {"rotate", CONTROL_TURN, 0, 270, 90},
                  {"scale", CONTROL_ZOOM, ZOOM_LEAST, ZOOM_MOST, 1},
-                 {"brightness", CONTROL_BRIGHTNESS, 1, 100, 1}},
+                 {"brightness", CONTROL_BRIGHTNESS, 1, 100, 1},
+                 {"refresh", CONTROL_REFRESH, REFRESH_LEAST, REFRESH_MOST, 1}},
     words[] = {{"touchpad off", CONTROL_TOUCHPAD, 0, 0, 1},
                {"touchpad on", CONTROL_TOUCHPAD, 1, 1, 1},
                {"cutout off", CONTROL_CUTOUT, 0, 0, 1},
@@ -36,8 +37,8 @@ static bool read_slowly(const char *line, size_t length, int *kind,
   char one[32];
   if (length > 15)
     return false;
-  for (int i = 0; i < 4; i++) {
-    if (length == strlen(words[i].name) &&
+  for (int i = 0; i < 5; i++) {
+    if (i < 4 && length == strlen(words[i].name) &&
         !memcmp(line, words[i].name, length)) {
       *kind = words[i].kind;
       *value = words[i].least;

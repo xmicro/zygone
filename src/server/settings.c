@@ -48,6 +48,9 @@ static void apply(struct server *server, const char *line) {
   } else if (!strncmp(line, "brightness ", 11) &&
              number(line + 11, 1, 100, &value)) {
     kind = CONTROL_BRIGHTNESS;
+  } else if (!strncmp(line, "refresh ", 8) &&
+             number(line + 8, REFRESH_LEAST, REFRESH_MOST, &value)) {
+    kind = CONTROL_REFRESH;
   } else if (!strcmp(line, "cutout on") || !strcmp(line, "cutout off")) {
     kind = CONTROL_CUTOUT;
     value = !strcmp(line, "cutout on");

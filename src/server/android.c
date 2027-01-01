@@ -44,9 +44,12 @@ struct screen {
   JNIEnv *env;
   JavaVM *vm; /* for tilt.c's thread, as env is this one's */
   jclass java;
-  jmethodID show, hide, power, sleep, pin, touched, brightness, sensors;
-  long long active_at, touched_at; /* ms */
-  bool follow, lit;                /* auto-rotate is on; the guest is seen */
+  jmethodID show, hide, power, sleep, pin, touched, brightness, sensors, rates,
+      refresh;
+  int rate[RATES_MOST], rate_count; /* the panel's, known in a takeover */
+  int fastest;                      /* of those Android let apps draw at */
+  long long active_at, touched_at;  /* ms */
+  bool follow, lit;                 /* auto-rotate is on; the guest is seen */
 };
 
 static uint32_t *lock(struct panel *panel, struct rect *damage, int *stride) {
@@ -116,11 +119,26 @@ static void brightness(struct screen *screen, int percent) {
   server_brightness(screen->server, now);
 }
 
+static bool has_rate(const struct screen *screen, int hz) {
+  for (int i = 0; i < screen->rate_count; i++)
+    if (screen->rate[i] == hz)
+      return true;
+  return false;
+}
+
 /* zygone keeps it, as its commands would, and sends it back like those. */
 static void setting(void *data, int kind, int value) {
   struct screen *screen = data;
   if (kind == CONTROL_BRIGHTNESS) { /* Android keeps it, or nobody needs to */
     brightness(screen, value);
+    return;
+  }
+  /* Or it would be kept in place of one that the panel has. */
+  if (kind == CONTROL_REFRESH && !has_rate(screen, value)) {
+    server_log(screen->rate_count ? "the panel has no %d Hz: not kept"
+                                  : "%d Hz asked for without a takeover, or on "
+                                    "a phone with no choice: not kept",
+               value);
     return;
   }
   tell(screen, (struct screen_message){
@@ -201,6 +219,34 @@ static void power(struct screen *screen, jint backlight) {
   called(screen);
 }
 
+/* What a takeover holds the panel at: the rate that was picked, if this panel
+ * has it, else the fastest that Android let apps draw at. */
+static int held(struct screen *screen, int picked) {
+  JNIEnv *env = screen->env;
+  if (!screen->rate_count) {
+    const jintArray rates =
+        (*env)->CallStaticObjectMethod(env, screen->java, screen->rates);
+    if ((*env)->ExceptionCheck(env)) { /* Power catches all */
+      (*env)->ExceptionDescribe(env);
+      (*env)->ExceptionClear(env);
+      return screen->fastest;
+    }
+    const int count = (*env)->GetArrayLength(env, rates);
+    screen->rate_count = count < RATES_MOST ? count : RATES_MOST;
+    /* The fastest ones, should there ever be more. */
+    (*env)->GetIntArrayRegion(env, rates, count - screen->rate_count,
+                              screen->rate_count, screen->rate);
+    (*env)->DeleteLocalRef(env, rates);
+    server_rates(screen->server, screen->rate, screen->rate_count);
+  }
+  if (has_rate(screen, picked))
+    return picked;
+  if (picked)
+    server_log("the panel has no %d Hz to hold: it gets %d", picked,
+               screen->fastest);
+  return screen->fastest;
+}
+
 /* The guest may be shown on another screen than before. */
 static void show(struct screen *screen, const struct control_message *m) {
   struct panel *panel = &screen->panel;
@@ -259,6 +305,11 @@ static bool obey(int control_fd, struct screen *screen) {
     screen->lit = true;
   if (message.type == CONTROL_HIDE || message.type == CONTROL_SLEEP)
     screen->lit = false;
+  if ((message.type == CONTROL_SHOW || message.type == CONTROL_WAKE) &&
+      message.backlight >= 0) { /* Android's UI is gone */
+    screen->fastest = message.hz;
+    message.hz = held(screen, message.refresh);
+  }
   switch (message.type) {
   case CONTROL_SHOW:
     if (fd >= 0 &&
@@ -322,6 +373,17 @@ static bool obey(int control_fd, struct screen *screen) {
       panel_camera(&screen->panel, message.cutout != 0);
       layer_view(&screen->panel, screen->panel.turn, screen->panel.zoom);
       server_resized(screen->server);
+    }
+    break;
+  case CONTROL_REFRESH:
+    if (screen->rate_count) { /* without a takeover there is none to pick */
+      const int hz = held(screen, message.refresh);
+      if (hz == screen->panel.hz)
+        break;
+      screen->panel.hz = hz;
+      server_resized(screen->server);
+      if (screen->lit) /* else CONTROL_WAKE has it */
+        call(screen, screen->refresh, hz);
     }
     break;
   case CONTROL_VOLUME:
@@ -505,11 +567,14 @@ JNIEXPORT jboolean JNICALL Java_zygone_Screen_serve(
       .touched = (*env)->GetStaticMethodID(env, java, "touched", "()V"),
       .brightness = (*env)->GetStaticMethodID(env, java, "brightness", "(I)I"),
       .sensors = (*env)->GetStaticMethodID(env, java, "sensors", "()Z"),
+      .rates = (*env)->GetStaticMethodID(env, java, "rates", "()[I"),
+      .refresh = (*env)->GetStaticMethodID(env, java, "refresh", "(I)V"),
   };
   panel_camera(&screen.panel, cutout != 0 || top <= 0);
   if ((*env)->GetJavaVM(env, &screen.vm) != 0 || !screen.window ||
       !screen.show || !screen.hide || !screen.power || !screen.sleep ||
       !screen.pin || !screen.touched || !screen.brightness || !screen.sensors ||
+      !screen.rates || !screen.refresh ||
       ANativeWindow_setBuffersGeometry(screen.window, width, height,
                                        WINDOW_FORMAT_RGBA_8888) != 0)
     return JNI_FALSE;
